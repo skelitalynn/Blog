@@ -1,9 +1,8 @@
-﻿import type { Metadata } from "next";
-import { isDraftModeEnabled } from "@/lib/safe-draft-mode";
+import type { Metadata } from "next";
 import Image from "next/image";
 
 import { siteConfig } from "@/config/site";
-import { getSiteSettings } from "@/sanity/lib/api";
+import { getSiteSettings } from "@/content/api";
 
 export const metadata: Metadata = {
   title: "Apple",
@@ -11,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AboutPage() {
-  const settings = await getSiteSettings(isDraftModeEnabled());
+  const settings = await getSiteSettings();
   const githubUsername = process.env.NEXT_PUBLIC_GITHUB_USERNAME ?? "octocat";
 
   const aboutIntro =
@@ -30,7 +29,7 @@ export default async function AboutPage() {
       <section className="mb-4 flex items-center gap-4">
         <Image
           src="/avatar.png"
-          alt="头像"
+          alt="Avatar"
           width={150}
           height={150}
           className="h-[150px] w-[150px] rounded-full border border-line object-cover"
@@ -47,11 +46,12 @@ export default async function AboutPage() {
       <section className="mt-7">
         <h2 className="mb-3 text-[22px] tracking-[-0.015em]">GitHub Activity</h2>
         <div className="mb-3 rounded-[14px] border border-line p-3">
-          <img
+          <Image
             src={`https://ghchart.rshah.org/${githubUsername}`}
             alt="GitHub Contribution Graph"
             width={1200}
             height={260}
+            unoptimized
             loading="lazy"
             className="w-full rounded-[10px] border border-line"
           />
@@ -68,5 +68,3 @@ export default async function AboutPage() {
     </div>
   );
 }
-
-

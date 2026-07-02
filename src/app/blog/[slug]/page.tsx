@@ -1,24 +1,22 @@
-﻿import { PortableText } from "@portabletext/react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { isDraftModeEnabled } from "@/lib/safe-draft-mode";
-import { getAllPostSlugs, getAllPosts, getPostBySlug } from "@/sanity/lib/api";
+import { getAllPostSlugs, getAllPosts, getPostBySlug } from "@/content/api";
 
 type BlogArticlePageProps = {
   params: { slug: string };
 };
 
 export async function generateStaticParams() {
-  const slugs = await getAllPostSlugs(false);
+  const slugs = await getAllPostSlugs();
   return slugs.map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({
   params,
 }: BlogArticlePageProps): Promise<Metadata> {
-  const post = await getPostBySlug(params.slug, false);
+  const post = await getPostBySlug(params.slug);
   if (!post) return { title: "Post not found" };
 
   return {
@@ -27,16 +25,11 @@ export async function generateMetadata({
   };
 }
 
-function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every((item) => typeof item === "string");
-}
-
 export default async function BlogArticlePage({ params }: BlogArticlePageProps) {
-  const isPreview = isDraftModeEnabled();
-  const post = await getPostBySlug(params.slug, isPreview);
+  const post = await getPostBySlug(params.slug);
   if (!post) notFound();
 
-  const allPosts = await getAllPosts(isPreview);
+  const allPosts = await getAllPosts();
   const index = allPosts.findIndex((item) => item.slug === params.slug);
   const prev = index > 0 ? allPosts[index - 1] : null;
   const next = index < allPosts.length - 1 ? allPosts[index + 1] : null;
@@ -45,17 +38,11 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
     <article className="pb-10 pt-5">
       <header className="mb-6">
         <h1 className="mb-2 text-[42px] leading-[1.1] tracking-[-0.03em]">{post.title}</h1>
-        <p className="text-sm text-muted">
-          {post.date} · {post.readTime ?? "5 min read"}
-        </p>
+        <p className="text-sm text-muted">{post.date}</p>
       </header>
 
       <div className="max-w-[680px] space-y-3 leading-[1.72]">
-        {isStringArray(post.content) ? (
-          post.content.map((paragraph) => <p key={paragraph}>{paragraph}</p>)
-        ) : (
-          <PortableText value={post.content as []} />
-        )}
+        {post.content.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
       </div>
 
       <div className="mt-7 flex flex-wrap gap-2">
@@ -72,21 +59,21 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
       <div className="mt-6 flex flex-wrap justify-between gap-3 border-t border-line pt-3 text-muted">
         {prev ? (
           <Link href={`/blog/${prev.slug}`} className="hover:text-text">
-            ← Prev: {prev.title}
+            Prev: {prev.title}
           </Link>
         ) : (
           <Link href="/blog" className="hover:text-text">
-            ← Back to Posts
+            Back to Posts
           </Link>
         )}
 
         {next ? (
           <Link href={`/blog/${next.slug}`} className="hover:text-text">
-            Next: {next.title} →
+            Next: {next.title}
           </Link>
         ) : (
           <Link href="/blog" className="hover:text-text">
-            Back to Posts →
+            Back to Posts
           </Link>
         )}
       </div>

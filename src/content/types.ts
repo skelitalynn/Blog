@@ -1,4 +1,4 @@
-export type SanityPost = {
+export type Post = {
   _id?: string;
   slug: string;
   title: string;
@@ -6,7 +6,7 @@ export type SanityPost = {
   date: string;
   readTime?: string;
   tags: string[];
-  content?: unknown;
+  content: string[];
 };
 
 export type SiteSettings = {
@@ -14,4 +14,11 @@ export type SiteSettings = {
   description?: string;
   aboutIntro?: string;
   aboutParagraphs?: string[];
+};
+
+export type Project = {
+  name: string;
+  year: string;
+  summary: string;
+  stack: string[];
 };

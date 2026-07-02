@@ -1,4 +1,4 @@
-import { getAllPosts } from "@/sanity/lib/api";
+import { getAllPosts } from "@/content/api";
 
 export async function GET() {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";

@@ -7,8 +7,6 @@ import { siteConfig } from "@/config/site";
 
 export function SiteHeader() {
   const pathname = usePathname();
-  if (pathname.startsWith("/studio")) return null;
-
   return (
     <header className="mx-auto w-full max-w-[760px] px-[22px] pt-[18px]">
       <div className="flex items-center justify-between text-sm">

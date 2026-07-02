@@ -1,9 +1,8 @@
-﻿import type { Metadata } from "next";
-import { isDraftModeEnabled } from "@/lib/safe-draft-mode";
+import type { Metadata } from "next";
 
 import { SearchPanel } from "@/components/search-panel";
 import { siteConfig } from "@/config/site";
-import { getAllPosts } from "@/sanity/lib/api";
+import { getAllPosts } from "@/content/api";
 
 export const metadata: Metadata = {
   title: "Search",
@@ -11,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default function SearchPage() {
-  const postsPromise = getAllPosts(isDraftModeEnabled());
+  const postsPromise = getAllPosts();
   return <SearchPageContent postsPromise={postsPromise} />;
 }
 

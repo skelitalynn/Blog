@@ -1,36 +1,96 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+﻿# Apple's Blog
 
-## Getting Started
+这是一个最小化的本地内容博客：Next.js App Router + Tailwind CSS + 静态 TypeScript 内容文件。
 
-First, run the development server:
+当前 source of truth 是 `src/`。Sanity Studio、draft mode、旧静态原型和独立 Studio 实验目录已经从运行路径中移除。
+
+## 启动
+
+```bash
+npm install
+npm run dev
+```
+
+打开 `http://localhost:3000`。首页会跳转到 `/about`。
+
+常用命令：
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run build
+npm run lint
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 当前架构
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```text
+src/app routes
+  -> src/content/api.ts
+       -> src/content/fallback.ts
+       -> src/content/projects.ts
+       -> src/content/types.ts
+  -> src/components/*
+  -> src/config/site.ts
+  -> public/*
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 目录说明
 
-## Learn More
+`src/app/`
 
-To learn more about Next.js, take a look at the following resources:
+Next.js App Router 路由。页面、RSS、sitemap 都在这里。路由读取内容时只从 `@/content/api` 取数据。
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+`src/content/`
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+内容 Module。现在没有 CMS，所有文章和项目内容都在这里维护。
 
-## Deploy on Vercel
+- `api.ts`：页面读取内容的唯一 Interface。
+- `fallback.ts`：博客文章和 About 页面默认内容。
+- `projects.ts`：Projects 页面内容。
+- `types.ts`：`Post`、`Project`、`SiteSettings` 等类型。
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+`src/components/`
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+可复用 UI Module，例如站点导航、文章列表、搜索框。
+
+`src/config/site.ts`
+
+站点壳配置：站点名、描述、导航、社交链接、RSS 链接。不要把文章正文放这里。
+
+`public/`
+
+静态资源，例如 `avatar.png`。
+
+## 修改指南
+
+- 改文章：编辑 `src/content/fallback.ts`。
+- 改 About 页面文案：编辑 `fallbackSiteSettings`，位置同样在 `src/content/fallback.ts`。
+- 改项目列表：编辑 `src/content/projects.ts`。
+- 改导航、站点名、社交链接：编辑 `src/config/site.ts`。
+- 改页面布局：编辑 `src/app/...`。
+- 改复用 UI：编辑 `src/components/...`。
+
+## 环境变量
+
+`.env.example` 只保留本地开发和部署需要的变量：
+
+```bash
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+NEXT_PUBLIC_GITHUB_USERNAME=
+```
+
+部署到新域名时，把 `NEXT_PUBLIC_SITE_URL` 设置成你的正式域名，例如 `https://example.com`。你现有 `.env.local` 里如果还有 Sanity 相关变量，可以删除；当前代码不会再读取它们。
+
+## 已移除的旧内容
+
+为了让项目最简，已移除：
+
+- Sanity Studio 和 Sanity schema/client。
+- `/studio` 路由。
+- draft mode API。
+- PortableText 渲染。
+- 旧的 `html/` 静态原型目录。
+- 旧的根目录 `sanity/` 目录。
+- 独立的 `skelitablog/` Studio 实验目录。
+
+后续如果重新接 CMS，建议作为一个新的 Adapter 加在 `src/content/api.ts` 后面，不要让页面直接依赖 CMS SDK。

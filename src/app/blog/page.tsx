@@ -1,8 +1,7 @@
-﻿import type { Metadata } from "next";
-import { isDraftModeEnabled } from "@/lib/safe-draft-mode";
+import type { Metadata } from "next";
 
 import { BlogList } from "@/components/blog-list";
-import { getAllPosts } from "@/sanity/lib/api";
+import { getAllPosts } from "@/content/api";
 
 export const metadata: Metadata = {
   title: "Posts",
@@ -10,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 export default function BlogPage() {
-  const postsPromise = getAllPosts(isDraftModeEnabled());
+  const postsPromise = getAllPosts();
 
   return <BlogPageContent postsPromise={postsPromise} />;
 }
@@ -24,17 +23,9 @@ async function BlogPageContent({
 
   return (
     <div className="pb-10 pt-5">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="text-[32px] tracking-[-0.02em]">Posts</h1>
-        <a
-          href="/studio/desk/post;create"
-          className="rounded-lg border border-line px-3 py-1.5 text-sm text-muted hover:text-text"
-        >
-          Add
-        </a>
-      </div>
+      <h1 className="mb-4 text-[32px] tracking-[-0.02em]">Posts</h1>
+
       <BlogList posts={posts} />
     </div>
   );
 }
-

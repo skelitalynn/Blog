@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { PageIntro } from "@/components/page-intro";
-import { projects } from "@/config/site";
+import { projects } from "@/content/projects";
 
 export const metadata: Metadata = {
   title: "Projects",

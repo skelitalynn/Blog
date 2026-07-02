@@ -15,8 +15,10 @@ type BlogListProps = {
   posts: readonly BlogPost[];
 };
 
+const ALL_TAG = "All";
+
 export function BlogList({ posts }: BlogListProps) {
-  const [activeTag, setActiveTag] = useState("全部");
+  const [activeTag, setActiveTag] = useState(ALL_TAG);
 
   const tags = useMemo(() => {
     const map = new Map<string, number>();
@@ -28,11 +30,11 @@ export function BlogList({ posts }: BlogListProps) {
     const sorted = [...map.entries()]
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
       .map(([name, count]) => ({ name, count }));
-    return [{ name: "全部", count: posts.length }, ...sorted];
+    return [{ name: ALL_TAG, count: posts.length }, ...sorted];
   }, [posts]);
 
   const filteredPosts = useMemo(() => {
-    if (activeTag === "全部") return posts;
+    if (activeTag === ALL_TAG) return posts;
     return posts.filter((post) => post.tags.includes(activeTag));
   }, [activeTag, posts]);
 
