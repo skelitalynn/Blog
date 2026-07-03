@@ -1,5 +1,5 @@
 export const siteConfig = {
-  name: "Apple's Blog",
+  name: "0xApple's Blog",
   title: "Personal Blog",
   description:
     "A minimal personal website with writing-first posts and clean, readable design.",
@@ -11,7 +11,7 @@ export const siteConfig = {
   },
   nav: [
     { href: "/about", label: "About" },
+    { href: "/projects", label: "Projects" },
     { href: "/blog", label: "Posts" },
-    { href: "/search", label: "Search" },
   ],
 } as const;

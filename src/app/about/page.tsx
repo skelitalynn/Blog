@@ -5,8 +5,7 @@ import { siteConfig } from "@/config/site";
 import { getSiteSettings } from "@/content/api";
 
 export const metadata: Metadata = {
-  title: "Apple",
-  description: "About the author and design philosophy.",
+  title: "About",
 };
 
 export default async function AboutPage() {
@@ -15,7 +14,7 @@ export default async function AboutPage() {
 
   return (
     <div className="pb-10 pt-5">
-      <h1 className="mb-4 text-[32px] tracking-[-0.02em]">Apple</h1>
+      <h1 className="mb-4 text-[32px] tracking-[-0.02em]">0xApple</h1>
 
       <section className="mb-4 flex items-center gap-4">
         <Image
