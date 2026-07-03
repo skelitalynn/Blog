@@ -10,10 +10,10 @@ export type Post = {
 };
 
 export type SiteSettings = {
-  title?: string;
-  description?: string;
-  aboutIntro?: string;
-  aboutParagraphs?: string[];
+  title: string;
+  description: string;
+  aboutIntro: string;
+  aboutParagraphs: string[];
 };
 
 export type Project = {

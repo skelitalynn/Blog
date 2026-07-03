@@ -76,7 +76,6 @@ Next.js App Router 路由。页面、RSS、sitemap 都在这里。路由读取�
 
 ```bash
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
-NEXT_PUBLIC_GITHUB_USERNAME=
 ```
 
 部署到新域名时，把 `NEXT_PUBLIC_SITE_URL` 设置成你的正式域名，例如 `https://example.com`。你现有 `.env.local` 里如果还有 Sanity 相关变量，可以删除；当前代码不会再读取它们。
