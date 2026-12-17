@@ -7,10 +7,14 @@ import { send } from "./client";
 import { PasswordForm } from "./password";
 import Editor from "./editor";
 
-const tabs = ["草稿", "已发布", "写作设置"] as const;
+const tabs = ["草稿", "已发布", "设置"] as const;
 type Tab = (typeof tabs)[number];
 
 export default function Studio() {
+  const [drawer, setDrawer] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [fromUrl, setFromUrl] = useState(false);
+  const [menu, setMenu] = useState("");
   const [setup, setSetup] = useState("");
   const [changePassword, setChangePassword] = useState(false);
   const [library, setLibrary] = useState<Library>();
@@ -82,6 +86,7 @@ export default function Studio() {
     return (
       <Editor
         initial={editor}
+        fromUrl={fromUrl}
         library={library}
         model={model}
         update={update}
@@ -105,145 +110,124 @@ export default function Studio() {
         .includes(query.toLowerCase()),
   );
 
+  function select(next: Tab, folder = "") {
+    setTab(next);
+    setFilter(folder);
+    setQuery("");
+    setDrawer(false);
+    setMenu("");
+    setNotice("");
+    setCreating(false);
+  }
+  function create(url: boolean) {
+    setCreating(false);
+    setFromUrl(url);
+    setEditor({
+      id: crypto.randomUUID(),
+      title: "",
+      slug: "",
+      body: "",
+      tags: [],
+      folder: filter,
+      source: "",
+    });
+  }
+  function move(id: string, folder: string) {
+    if (!entries.some((item) => item.id === id) || !folder) return;
+    run(async () => {
+      await update({ action: "move", id, folder });
+      setMenu("");
+      setNotice("已移至 " + folder);
+    });
+  }
   return (
-    <div className="studio" lang="zh-CN">
-      <div className="bar">
+    <div
+      className="studio workspace"
+      lang="zh-CN"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          setMenu("");
+          setCreating(false);
+          setDrawer(false);
+        }
+      }}
+    >
+      <button className="directory" aria-expanded={drawer} onClick={() => setDrawer(!drawer)}>
+        ☰　{filter || tab}
+      </button>
+      <aside className={drawer ? "rail expanded" : "rail"}>
         <h1>Studio</h1>
-        <a
-          className="quiet"
-          download
-          href="/api/studio/backup"
-          onClick={(e) => {
-            if (!confirm("备份含私人稿和写作资料。确认下载到受信任的设备？")) e.preventDefault();
-          }}
-        >
-          导出备份
-        </a>
-        <button className="quiet" aria-expanded={changePassword} onClick={() => setChangePassword((v) => !v)}>
-          {changePassword ? "收起" : "修改密码"}
-        </button>
-        <button
-          className="quiet"
-          onClick={() =>
-            run(async () => {
-              await send({ action: "logout" });
-              location.reload();
-            })
-          }
-        >
-          退出
-        </button>
-      </div>
-      {changePassword && <PasswordForm change done={async () => {}} />}
-      <nav className="bar">
-        {tabs.map((name) => (
+        <nav aria-label="稿件">
+          {tabs.slice(0, 2).map((name, i) => (
+            <button
+              key={name}
+              disabled={busy}
+              aria-pressed={tab === name && !filter}
+              onClick={() => select(name)}
+            >
+              {name}
+              <span>{i ? library.published.length : library.drafts.length}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="folder-head">
+          文件夹
           <button
-            key={name}
-            aria-pressed={name === tab}
+            aria-label="新建文件夹"
             disabled={busy}
             onClick={() => {
-              setTab(name);
-              setNotice("");
+              const folder = prompt("新文件夹名称")?.trim();
+              if (folder)
+                run(async () => {
+                  await update({ action: "folder", folder });
+                  select("草稿", folder);
+                });
             }}
           >
-            {name}
+            ＋
           </button>
-        ))}
-        <button
-          disabled={busy}
-          className="primary push"
-          onClick={() =>
-            setEditor({
-              id: crypto.randomUUID(),
-              title: "",
-              slug: "",
-              body: "",
-              tags: [],
-              folder: filter,
-              source: "",
-            })
-          }
-        >
-          新建文章
-        </button>
-      </nav>
-      {tab === "写作设置" ? (
-        <form
-          className="settings"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const fields = new FormData(event.currentTarget);
-            const field = (name: string) => String(fields.get(name) || "");
-            run(async () => {
-              await update({
-                action: "settings",
-                settings: { style: field("style"), skill: field("skill"), examples: field("examples") },
-              });
-              setNotice("写作设置已保存。");
-            });
-          }}
-        >
-          <p>
-            这些设置仅供当前项目的 Codex 写作使用。
-            {model && "站内模型 " + model + " 只接收确认可公开的链接与正文。"}
-          </p>
-          <label>
-            个人风格
-            <textarea name="style" rows={4} maxLength={5000} defaultValue={library.settings.style} />
-          </label>
-          <label>
-            Writing Skill
-            <textarea name="skill" rows={10} maxLength={18000} defaultValue={library.settings.skill} />
-          </label>
-          <label>
-            参考文章
-            <textarea name="examples" rows={10} maxLength={24000} defaultValue={library.settings.examples} />
-          </label>
-          <button className="primary" disabled={busy}>
-            保存设置
-          </button>
-        </form>
-      ) : (
-        <>
-          <div className="bar filters">
-            <input
-              aria-label="搜索文章"
-              placeholder="搜索标题或正文"
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-            <select aria-label="文件夹筛选" value={filter} onChange={(e) => setFilter(e.target.value)}>
-              <option value="">全部文件夹</option>
-              {library.folders.map((f) => (
-                <option key={f}>{f}</option>
-              ))}
-            </select>
+        </div>
+        <nav aria-label="文件夹">
+          {library.folders.map((f) => (
             <button
-              className="quiet"
-              onClick={() => {
-                const folder = prompt("新文件夹名称")?.trim();
-                if (folder)
-                  run(async () => {
-                    await update({ action: "folder", folder });
-                    setFilter(folder);
-                  });
+              key={f}
+              disabled={busy}
+              aria-pressed={filter === f}
+              onClick={() => select(tab === "设置" ? "草稿" : tab, f)}
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.currentTarget.classList.add("over");
+              }}
+              onDragLeave={(e) => e.currentTarget.classList.remove("over")}
+              onDrop={(e) => {
+                e.preventDefault();
+                e.currentTarget.classList.remove("over");
+                move(e.dataTransfer.getData("application/x-studio-id"), f);
               }}
             >
-              新建文件夹
+              {f}
             </button>
-            {filter && (
-              <>
+          ))}
+        </nav>
+        <button className="gear" aria-pressed={tab === "设置"} onClick={() => select("设置")}>
+          设置
+        </button>
+      </aside>
+      <section className="desk">
+        <div className="bar heading">
+          <h2>{filter || tab}</h2>
+          {filter && (
+            <details>
+              <summary aria-label="管理文件夹">···</summary>
+              <div className="bar">
                 <button
                   disabled={busy}
-                  className="quiet"
                   onClick={() => {
                     const name = prompt("文件夹新名称", filter)?.trim();
-                    if (name !== undefined)
+                    if (name)
                       run(async () => {
-                        if (!name) throw new Error("名称不能为空。");
                         await update({ action: "rename", folder: filter, name });
-                        setFilter(name);
+                        select(tab, name);
                       });
                   }}
                 >
@@ -251,105 +235,219 @@ export default function Studio() {
                 </button>
                 <button
                   disabled={busy}
-                  className="quiet"
                   onClick={() => {
                     if (confirm("删除空文件夹「" + filter + "」？"))
                       run(async () => {
                         await update({ action: "removeFolder", folder: filter });
-                        setFilter("");
+                        select(tab);
                       });
                   }}
                 >
                   删除文件夹
                 </button>
-              </>
-            )}
-          </div>
-          {!items.length && (
-            <p className="my-10">{query || filter ? "没有匹配的文章。" : "这里还没有" + tab + "文章。"}</p>
-          )}
-          {items.map((item) => {
-            const live = library.published.find((p) => p.id === item.id);
-            const pending = library.drafts.find((d) => d.id === item.id);
-            const edit = () => setEditor(pending ?? editable(live!));
-            return (
-              <div className="bar entry" key={item.id}>
-                {"body" in item ? (
-                  <button className="article-link" disabled={busy} onClick={edit}>
-                    {item.title || "未命名草稿"}
-                  </button>
-                ) : (
-                  <>
-                    <a className="article-link" href={"/blog/" + item.slug}>
-                      {item.title} ↗
-                    </a>
-                    <button className="quiet" disabled={busy} onClick={edit}>
-                      {pending ? "继续修订" : "编辑"}
-                    </button>
-                  </>
-                )}
-                {live && pending && <span>有私人修订</span>}
-                {"date" in item && <span>{item.date}</span>}
-                <select
-                  aria-label={"移动文章 " + item.title}
-                  value={item.folder}
-                  disabled={busy}
-                  onChange={(e) => {
-                    const folder = e.target.value;
-                    run(async () => {
-                      await update({ action: "move", id: item.id, folder });
-                      setNotice("已移动至 " + folder);
-                    });
-                  }}
-                >
-                  <option value="" disabled>
-                    未归类
-                  </option>
-                  {library.folders.map((f) => (
-                    <option key={f}>{f}</option>
-                  ))}
-                </select>
-                {"date" in item && (
-                  <button
-                    className="quiet"
-                    disabled={busy}
-                    onClick={() => {
-                      if (confirm("撤回《" + item.title + "》？将下线公开版并保留最新私人稿。"))
-                        run(async () => {
-                          await update({ action: "withdraw", id: item.id, confirmed: true });
-                          setNotice("已撤回到草稿箱。");
-                        });
-                    }}
-                  >
-                    撤回
-                  </button>
-                )}
-                <button
-                  className="quiet"
-                  disabled={busy}
-                  onClick={() => {
-                    if (
-                      confirm(
-                        "永久删除《" +
-                          (item.title || "未命名草稿") +
-                          "》" +
-                          (live ? "的公开文章和全部私人修订" : "的私人草稿") +
-                          "？此操作无法撤销。",
-                      )
-                    )
-                      run(async () => {
-                        await update({ action: "delete", id: item.id, confirmed: true });
-                      });
-                  }}
-                >
-                  删除
-                </button>
               </div>
-            );
-          })}
-        </>
-      )}
-      <p role="status">{notice}</p>
+            </details>
+          )}
+          {tab !== "设置" && (
+            <button
+              className="primary push"
+              disabled={busy}
+              aria-expanded={creating}
+              onClick={() => setCreating(!creating)}
+            >
+              ＋ 新建文章
+            </button>
+          )}
+        </div>
+        {creating && (
+          <div className="bar choices">
+            <button onClick={() => create(false)}>✎　空白文章</button>
+            <button onClick={() => create(true)}>↗　从链接写作</button>
+          </div>
+        )}
+        <p role="status">{notice}</p>
+        {tab === "设置" ? (
+          <>
+            <div className="bar choices">
+              <a
+                download
+                href="/api/studio/backup"
+                onClick={(e) => {
+                  if (!confirm("备份包含私人稿和写作资料，确认下载？")) e.preventDefault();
+                }}
+              >
+                导出备份
+              </a>
+              <button className="quiet" onClick={() => setChangePassword(!changePassword)}>
+                {changePassword ? "收起" : "修改密码"}
+              </button>
+              <button
+                className="quiet push"
+                onClick={() =>
+                  run(async () => {
+                    await send({ action: "logout" });
+                    location.reload();
+                  })
+                }
+              >
+                退出
+              </button>
+            </div>
+            {changePassword && <PasswordForm change done={async () => {}} />}
+            <h3>Codex · 写作偏好</h3>
+            <form
+              className="settings"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const fields = new FormData(event.currentTarget);
+                const field = (name: string) => String(fields.get(name) || "");
+                run(async () => {
+                  await update({
+                    action: "settings",
+                    settings: { style: field("style"), skill: field("skill"), examples: field("examples") },
+                  });
+                  setNotice("写作设置已保存。");
+                });
+              }}
+            >
+              <label>
+                个人风格
+                <textarea name="style" rows={4} maxLength={5000} defaultValue={library.settings.style} />
+              </label>
+              <label>
+                Writing Skill
+                <textarea name="skill" rows={10} maxLength={18000} defaultValue={library.settings.skill} />
+              </label>
+              <label>
+                参考文章
+                <textarea
+                  name="examples"
+                  rows={10}
+                  maxLength={24000}
+                  defaultValue={library.settings.examples}
+                />
+              </label>
+              <button className="primary" disabled={busy}>
+                保存设置
+              </button>
+            </form>{" "}
+          </>
+        ) : (
+          <>
+            {filter && (
+              <div className="bar">
+                {tabs.slice(0, 2).map((t) => (
+                  <button aria-pressed={tab === t} key={t} onClick={() => select(t, filter)}>
+                    {t}
+                  </button>
+                ))}
+              </div>
+            )}
+            <input
+              className="find"
+              aria-label="搜索文章"
+              placeholder="搜索"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {!items.length && <p className="my-10 text-muted">{query ? "无匹配结果" : "暂无文章"}</p>}
+            {items.map((item) => {
+              const live = library.published.find((p) => p.id === item.id);
+              const pending = library.drafts.find((p) => p.id === item.id);
+              return (
+                <article
+                  className="record"
+                  key={item.id}
+                  draggable={!busy}
+                  onDragStart={(e) => e.dataTransfer.setData("application/x-studio-id", item.id)}
+                >
+                  <div className="bar">
+                    <button
+                      disabled={busy}
+                      className="article-link"
+                      onClick={() => {
+                        setFromUrl(false);
+                        setMenu("");
+                        setEditor(pending ?? editable(live!));
+                      }}
+                    >
+                      {item.title || "未命名草稿"}
+                    </button>
+                    <span>{live && pending ? "修订中" : item.folder}</span>
+                    <button
+                      className="more"
+                      aria-label={"管理 " + item.title}
+                      aria-expanded={menu === item.id}
+                      onClick={() => setMenu(menu === item.id ? "" : item.id)}
+                    >
+                      ···
+                    </button>
+                  </div>
+                  {menu === item.id && (
+                    <div className="bar actions">
+                      {library.folders.length > 0 && (
+                        <select
+                          disabled={busy}
+                          aria-label="移动文章"
+                          value=""
+                          onChange={(e) => move(item.id, e.target.value)}
+                        >
+                          <option disabled value="">
+                            移至…
+                          </option>
+                          {library.folders.map((f) => (
+                            <option key={f}>{f}</option>
+                          ))}
+                        </select>
+                      )}
+                      {live && (
+                        <>
+                          <a href={"/blog/" + live.slug}>查看 ↗</a>
+                          <button
+                            className="quiet"
+                            disabled={busy}
+                            onClick={() => {
+                              if (confirm("撤回《" + live.title + "》并保留最新私人稿？"))
+                                run(async () => {
+                                  await update({ action: "withdraw", id: item.id, confirmed: true });
+                                  select("草稿");
+                                });
+                            }}
+                          >
+                            撤回
+                          </button>
+                        </>
+                      )}
+                      <button
+                        className="quiet danger"
+                        disabled={busy}
+                        onClick={() => {
+                          if (
+                            confirm(
+                              "永久删除《" +
+                                (item.title || "未命名草稿") +
+                                "》" +
+                                (live ? "的公开文章和全部私人修订" : "的私人草稿") +
+                                "？",
+                            )
+                          )
+                            run(async () => {
+                              await update({ action: "delete", id: item.id, confirmed: true });
+                              setMenu("");
+                            });
+                        }}
+                      >
+                        删除
+                      </button>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </>
+        )}
+      </section>
     </div>
   );
 }

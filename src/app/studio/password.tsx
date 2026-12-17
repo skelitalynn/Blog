@@ -26,7 +26,7 @@ export function PasswordForm({ setup, change = false, done }: {
     } finally { setBusy(false); }
   }}>
     {!change && <h1>Studio</h1>}
-    <p>{creating ? "至少 6 个字符。建议使用 12 位以上的独立密码，避免连续数字。" : "Skelita Lynn 的私人写作空间"}</p>
+    {creating && <p>请使用至少 6 个字符的独立密码。</p>}
     <input name="username" hidden autoComplete="username" value="skelitalynn" readOnly />
     {change && <label>当前密码<input name="current" type="password" autoComplete="current-password" maxLength={128} required /></label>}
     <label>{creating ? "新密码" : "密码"}<input name="password" type="password" minLength={creating ? 6 : 1} maxLength={128}

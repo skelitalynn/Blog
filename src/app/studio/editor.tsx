@@ -7,18 +7,36 @@ import { send, type Result } from "./client";
 
 type Props = {
   initial: Draft;
+  fromUrl: boolean;
   library: Library;
   model: string;
   update(command: Mutation, revision?: number): Promise<Library>;
   close(published: boolean): void;
 };
 
-export default function Editor({ initial, library, model, update, close }: Props) {
+export default function Editor({ fromUrl, initial, library, model, update, close }: Props) {
   const [draft, setDraft] = useState(initial);
   const [text, setText] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [preview, setPreview] = useState(false);
+  const [mode, setMode] = useState<"write" | "split" | "preview">("write");
+  const [publish, setPublish] = useState(false);
+  const [tags, setTags] = useState(initial.tags.join(", "));
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const [selection, setSelection] = useState<{ x: number; y: number }>();
+  function format(marker: string) {
+    const el = bodyRef.current;
+    if (!el) return;
+    const { selectionStart: a, selectionEnd: b, value } = el;
+    const end = marker === "[" ? "](https://)" : marker;
+    patch({ body: value.slice(0, a) + marker + value.slice(a, b) + end + value.slice(b) });
+    setSelection(undefined);
+    requestAnimationFrame(() => {
+      el.focus();
+      if (marker === "[") el.setSelectionRange(b + 3, b + 11);
+      else el.setSelectionRange(a + marker.length, b + marker.length);
+    });
+  }
   const [importing, setImporting] = useState(false);
   const [copiedPrompt, setCopiedPrompt] = useState("");
   const [review, setReview] = useState<Result>();
@@ -186,9 +204,9 @@ export default function Editor({ initial, library, model, update, close }: Props
   }
 
   return (
-    <div lang="zh-CN" className="studio editor">
+    <div lang="zh-CN" className={"studio editor " + mode}>
       <fieldset disabled={busy}>
-        <div className="bar">
+        <div className="bar tools">
           <button
             className="quiet"
             disabled={saving}
@@ -196,7 +214,7 @@ export default function Editor({ initial, library, model, update, close }: Props
               if (!unsaved || confirm("未保存的内容会丢失，仍要返回？")) close(false);
             }}
           >
-            ← 草稿箱
+            ← 返回
           </button>
           <span className="push" aria-live="polite">
             {saving
@@ -211,33 +229,115 @@ export default function Editor({ initial, library, model, update, close }: Props
                       ? "已发布"
                       : "新草稿"}
           </span>
-          <button disabled={saving} onClick={() => void persist()}>
+          <button className="quiet manual" disabled={saving} onClick={() => void persist()}>
             {failed ? "重试保存" : "保存草稿"}
           </button>
+          <button className="quiet" onClick={() => setMode(mode === "preview" ? "write" : "preview")}>
+            {mode === "preview" ? "编辑" : "预览"}
+          </button>
           <button
-            className="primary"
-            disabled={!canPublish}
-            onClick={() => {
-              if (
-                !confirm(
-                  `确认将《${draft.title}》公开发布到 skelita.com？\n文件夹：${draft.folder}\n仅发布已保存的标题和正文，来源和文件夹保持私有。`,
-                )
-              )
-                return;
-              run(async () => {
-                await update(
-                  { action: "publish", id: draft.id, folder: draft.folder, confirmed: true },
-                  revision.current,
-                );
-                close(true);
-              });
-            }}
+            className="quiet split-toggle"
+            aria-pressed={mode === "split"}
+            onClick={() => setMode(mode === "split" ? "write" : "split")}
           >
-            {live ? "确认更新" : "发布"}
+            分屏
+          </button>
+          <button className="primary" aria-expanded={publish} onClick={() => setPublish(!publish)}>
+            {publish ? "收起" : live ? "更新" : "发布"}
           </button>
         </div>
+        {publish && (
+          <section className="publishing">
+            <div className="bar">
+              <select
+                aria-label="目标文件夹"
+                value={draft.folder}
+                onChange={(e) => patch({ folder: e.target.value })}
+              >
+                <option value="">选择文件夹</option>
+                {library.folders.map((f) => (
+                  <option key={f}>{f}</option>
+                ))}
+              </select>
+              <button
+                disabled={saving}
+                onClick={() => {
+                  const folder = prompt("新文件夹名称")?.trim();
+                  if (folder)
+                    run(async () => {
+                      await update({ action: "folder", folder });
+                      patch({ folder });
+                    });
+                }}
+              >
+                新建文件夹
+              </button>
+              <input
+                readOnly={!!live || !!library.paths?.[draft.id]}
+                aria-label="文章网址"
+                placeholder="网址后缀（可选）"
+                value={draft.slug}
+                onChange={(e) => patch({ slug: e.target.value })}
+              />
+            </div>
+            <div className="bar mt-3">
+              <input
+                aria-label="标签"
+                placeholder="标签，以逗号分隔"
+                value={tags}
+                onChange={(e) => {
+                  setTags(e.target.value);
+                  patch({
+                    tags: Array.from(
+                      new Set(
+                        e.target.value
+                          .split(/[,，]/)
+                          .map((t) => t.trim())
+                          .filter(Boolean),
+                      ),
+                    ),
+                  });
+                }}
+              />
+              <button
+                className="primary"
+                disabled={!canPublish}
+                onClick={() => {
+                  if (
+                    !confirm(
+                      `确认将《${draft.title}》公开发布到 skelita.com？\n文件夹：${draft.folder}\n仅发布已保存的标题和正文，来源和文件夹保持私有。`,
+                    )
+                  )
+                    return;
+                  run(async () => {
+                    await update(
+                      { action: "publish", id: draft.id, folder: draft.folder, confirmed: true },
+                      revision.current,
+                    );
+                    close(true);
+                  });
+                }}
+              >
+                {live ? "确认更新" : "确认发布"}
+              </button>
+            </div>
+            {!canPublish && (
+              <p className="mt-2 text-muted">
+                {!draft.folder
+                  ? "请选择文件夹"
+                  : !draft.title.trim() || !draft.body.trim()
+                    ? "请补全标题与正文"
+                    : candidate
+                      ? "请先处理候选稿"
+                      : uploadError
+                        ? "请先处理图片"
+                        : "等待保存"}
+              </p>
+            )}
+          </section>
+        )}
         {failed && <p role="alert">{failed}</p>}
-        <details className="source" open={!initial.body}>
+        <details className="source" open={fromUrl}>
           <summary>从链接写作{draft.source && " · 已关联来源"}</summary>
           <div className="bar">
             <input
@@ -269,7 +369,7 @@ export default function Editor({ initial, library, model, update, close }: Props
               setText(e.target.value);
               setCopiedPrompt("");
             }}
-            placeholder="可自动提取，也可以粘贴正文。这里只用于本次写作，保存草稿时仅保留链接。"
+            placeholder="来源正文"
           />
           {review && (
             <div className="review">
@@ -353,55 +453,59 @@ export default function Editor({ initial, library, model, update, close }: Props
         )}
         <input
           className="title"
-          placeholder="文章标题"
+          placeholder="标题"
           aria-label="文章标题"
           maxLength={160}
           value={draft.title}
           onChange={(e) => patch({ title: e.target.value })}
         />
-        <div className="bar">
-          <select
-            aria-label="目标文件夹"
-            value={draft.folder}
-            onChange={(e) => patch({ folder: e.target.value })}
-          >
-            <option value="">选择文件夹</option>
-            {library.folders.map((f) => (
-              <option key={f}>{f}</option>
-            ))}
-          </select>
-          <button
-            disabled={saving}
-            onClick={() => {
-              const folder = prompt("新文件夹名称")?.trim();
-              if (folder)
-                run(async () => {
-                  await update({ action: "folder", folder });
-                  patch({ folder });
+        <div className={"panes " + mode}>
+          {selection && mode !== "preview" && (
+            <div
+              className="format"
+              style={{ left: selection.x, top: selection.y }}
+              onMouseDown={(e) => e.preventDefault()}
+            >
+              {["**", "*", "`", "["].map((marker, i) => (
+                <button
+                  key={marker}
+                  aria-label={["加粗", "斜体", "代码", "链接"][i]}
+                  onClick={() => format(marker)}
+                >
+                  {["B", "𝘐", "<>", "↗"][i]}
+                </button>
+              ))}
+            </div>
+          )}
+          <textarea
+            ref={bodyRef}
+            onBlur={() => setSelection(undefined)}
+            onSelect={(e) => {
+              const el = e.currentTarget;
+              if (el.selectionStart === el.selectionEnd) setSelection(undefined);
+            }}
+            onMouseUp={(e) => {
+              const el = e.currentTarget,
+                r = el.getBoundingClientRect();
+              if (el.selectionEnd > el.selectionStart)
+                setSelection({
+                  x: Math.max(0, Math.min(r.width - 160, e.clientX - r.left - 72)),
+                  y: e.clientY - r.top - 56,
                 });
             }}
-          >
-            新建文件夹
-          </button>
-          <input
-            readOnly={!!live || !!library.paths?.[draft.id]}
-            aria-label="文章网址"
-            placeholder="网址后缀（可选，英文小写、数字和短横线）"
-            value={draft.slug}
-            onChange={(e) => patch({ slug: e.target.value })}
-          />
-        </div>
-        <p className="hint">选择文件夹并保存当前版本后可发布。来源、文件夹与写作资料仅自己可见。</p>
-        <div className="bar switch">
-          <button aria-pressed={!preview} onClick={() => setPreview(false)}>
-            Markdown
-          </button>
-          <button aria-pressed={preview} onClick={() => setPreview(true)}>
-            预览
-          </button>
-        </div>
-        <div className={preview ? "panes previewing" : "panes"}>
-          <textarea
+            onScroll={() => setSelection(undefined)}
+            onKeyDown={(e) => {
+              if (!(e.ctrlKey || e.metaKey)) return;
+              const key = e.key.toLowerCase();
+              if (key === "s") {
+                e.preventDefault();
+                void persist();
+              }
+              if (["b", "i", "k"].includes(key)) {
+                e.preventDefault();
+                format(key === "b" ? "**" : key === "i" ? "*" : "[");
+              }
+            }}
             aria-label="Markdown 正文"
             onPaste={(e) => {
               const files = Array.from(e.clipboardData.files);
@@ -419,7 +523,7 @@ export default function Editor({ initial, library, model, update, close }: Props
                 insertImages(Array.from(e.dataTransfer.files), e.currentTarget.selectionStart);
               }
             }}
-            placeholder="开始写作… 可粘贴或拖放图片（每张最多 3 MB）"
+            placeholder="开始写作…"
             value={draft.body}
             maxLength={120000}
             onChange={(e) => patch({ body: e.target.value })}
