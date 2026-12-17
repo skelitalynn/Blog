@@ -24,6 +24,17 @@ for (const url of articles) {
   assert.ok(feed.includes(`<link>${url}</link>`), url);
 }
 
+if (host === "https://skelita.com") {
+  const article = new URL(articles[0]);
+  article.search = "?source=domain-check";
+  const www = new URL(article);
+  www.hostname = "www.skelita.com";
+  const response = await fetch(www, { redirect: "manual", signal: AbortSignal.timeout(15000) });
+  assert.equal(response.status, 308, "www should permanently redirect to the apex");
+  assert.equal(response.headers.get("location"), article.href, "Preserve path and query");
+  console.log("Verified www HTTPS redirect and article URL");
+}
+
 for (const url of urls) {
   const { origin: actual, pathname } = new URL(url);
   assert.equal(actual, origin);
