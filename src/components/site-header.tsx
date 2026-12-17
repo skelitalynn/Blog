@@ -16,11 +16,11 @@ export function SiteHeader() {
             {item.label}
           </Link>;
         })}
-        <Link href="/studio" className="write-link" lang="zh-CN" aria-current={pathname === "/studio" ? "page" : undefined}>
+        <Link href="/studio" className="write-link" aria-current={pathname === "/studio" ? "page" : undefined}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
             <path d="M4 16 16.7 3.3a2.1 2.1 0 0 1 3 0l1 1a2.1 2.1 0 0 1 0 3L8 20l-5 1zM14 6l4 4"/>
           </svg>
-          写博客
+          Write
         </Link>
       </nav>
     </header>
