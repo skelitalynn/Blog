@@ -1,7 +1,8 @@
 import { mirror, publicSnapshot, MirrorConflict, type Graph } from "./mirror";
 import { privateFile } from "./files";
 
-type Status = "pending" | "synced" | "conflict" | "failed";
+class NotePermissionError extends Error {}
+type Status = "permission" | "pending" | "synced" | "conflict" | "failed";
 const status = privateFile<{ state: Status; attempt: string }>("note-sync", () => ({
   state: "pending",
   attempt: "",
@@ -42,6 +43,7 @@ export async function syncNote() {
     });
     if (!res.ok) {
       stage += "-http-" + res.status;
+      if ([401, 403, 404].includes(res.status)) throw new NotePermissionError();
       throw new Error();
     }
     const value = await res.json();
@@ -54,6 +56,7 @@ export async function syncNote() {
         )
           ? kind
           : "graphql");
+      if (["FORBIDDEN", "NOT_FOUND", "UNAUTHORIZED"].includes(kind)) throw new NotePermissionError();
       throw new Error();
     }
     stage += ":parse";
@@ -71,7 +74,8 @@ export async function syncNote() {
       });
     } catch (e) {
       console.warn("Studio note sync stage:", stage);
-      state = e instanceof MirrorConflict ? "conflict" : "failed";
+      state =
+        e instanceof NotePermissionError ? "permission" : e instanceof MirrorConflict ? "conflict" : "failed";
     }
     stage = "status-finish";
     return (await status.update((current) => (current.attempt === attempt ? { state, attempt } : current)))

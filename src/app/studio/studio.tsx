@@ -275,7 +275,7 @@ export default function Studio() {
           </div>
         )}
         <p role="status">{notice}</p>
-        {(tab === "设置" || syncEvent || sync === "conflict" || sync === "failed") && (
+        {(tab === "设置" || syncEvent || ["permission", "failed", "conflict"].includes(sync)) && (
           <div className="bar sync-line" role="status">
             <span>
               {syncEvent && syncEvent + " · "}
@@ -285,6 +285,7 @@ export default function Studio() {
               　
               {
                 {
+                  permission: "请检查 note 仓库的读写授权",
                   disabled: "待配置",
                   pending: "待同步",
                   synced: "已同步",
@@ -299,7 +300,9 @@ export default function Studio() {
                 disabled={busy}
                 onClick={() =>
                   run(async () => {
-                    setSync((await send({ action: "syncNote" })).sync);
+                    const next = (await send({ action: "syncNote" })).sync;
+                    setSync(next);
+                    if (next === "synced" && tab !== "设置") setNotice("GitHub 已同步");
                     setSyncEvent("");
                   })
                 }

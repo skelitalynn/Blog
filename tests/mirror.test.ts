@@ -147,6 +147,8 @@ test("Studio API keeps drafts private and supports independent retry after GitHu
     assert.equal(result.sync, "failed");
     assert.equal(result.library.published.length, 0);
     assert.equal(result.library.drafts[0].body, "hidden-revision");
+    global.fetch = async () => Response.json({ errors: [{ type: "NOT_FOUND" }] });
+    assert.equal((await (await request({ action: "syncNote" })).json()).sync, "permission");
     global.fetch = async (_, options) => {
       const { query, variables } = JSON.parse(String(options?.body));
       if (query.includes("qualifiedName"))

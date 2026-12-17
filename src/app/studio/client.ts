@@ -1,6 +1,6 @@
 import type { Library } from "@/studio/model";
 
-export type SyncState = "disabled" | "pending" | "failed" | "synced" | "conflict";
+export type SyncState = "permission" | "disabled" | "pending" | "failed" | "synced" | "conflict";
 export type Result = {
   sync: SyncState;
   library: Library;
