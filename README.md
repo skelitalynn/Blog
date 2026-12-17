@@ -1,6 +1,6 @@
 # 0xApple's Blog
 
-[访问博客](https://skelitablog.vercel.app/) · [文章](https://skelitablog.vercel.app/blog) · [项目](https://skelitablog.vercel.app/projects) · [RSS](https://skelitablog.vercel.app/rss.xml) · [MIT 许可证](LICENSE)
+[访问博客](https://skelita.com/) · [文章](https://skelita.com/blog) · [项目](https://skelita.com/projects) · [RSS](https://skelita.com/rss.xml) · [MIT 许可证](LICENSE)
 
 我的个人网站，用来写技术文章、记录学习过程和展示项目。网站采用 Next.js 14 App Router、React 18、TypeScript 和 Tailwind CSS。文章和项目信息随代码一起维护，本地运行无需数据库或 CMS。
 
