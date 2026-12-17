@@ -9,7 +9,7 @@ export type PostSummary = {
 };
 
 export type Post = PostSummary & {
-  content: string[];
+  content: string[] | string;
 };
 
 export type SiteSettings = {

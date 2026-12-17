@@ -2,7 +2,7 @@
 
 [访问博客](https://skelita.com/) · [文章](https://skelita.com/blog) · [项目](https://skelita.com/projects) · [RSS](https://skelita.com/rss.xml) · [MIT 许可证](LICENSE)
 
-我的个人网站，用来写技术文章、记录学习过程和展示项目。网站采用 Next.js 14 App Router、React 18、TypeScript 和 Tailwind CSS。文章和项目信息随代码一起维护，本地运行无需数据库或 CMS。
+我的个人网站，用来写技术文章、记录学习过程和展示项目。网站采用 Next.js 14 App Router、React 18、TypeScript 和 Tailwind CSS。文章可以由私人 Studio 发布，也可以随代码维护。本地运行无需数据库或 CMS。
 
 ## 本地运行
 
@@ -20,17 +20,42 @@ npm run dev
 | 命令 | 用途 |
 | --- | --- |
 | `npm run dev` | 启动开发服务器 |
+| `npm test` | 检查内容、提取和发布规则 |
 | `npm run lint` | 运行 ESLint |
 | `npm run build` | 构建生产版本 |
 | `npm start` | 启动已构建的生产版本 |
 
-## 写一篇文章
+## 私人写作工作台
 
-1. 在 [fallbackPosts](src/content/fallback.ts) 数组开头添加一篇文章，参考现有条目和 [Post 类型](src/content/types.ts)。
-2. 填写唯一的 `slug`、标题、摘要、日期和标签。正文 `content` 是字符串数组，每个元素渲染为一个段落。阅读时长 `readTime` 可选。
-3. 访问 `/blog/<slug>` 检查正文，再到 `/blog` 核对标签和顺序。列表沿用数组顺序。
+打开 `/studio`，输入部署环境中的 `STUDIO_ACCESS_KEY`。本地可在 `.env.local` 设置独立的随机口令（至少 32 字符），重启后生效。不要复用生产口令。会话有效期 8 小时。
 
-**发布前注意**：数组中的文章都会进入公开列表、RSS 和站点地图。请将未发布草稿保存在仓库外。已发布文章的 `slug` 决定其网址，修改后旧链接会失效。
+1. 在写作设置里保存个人风格、Writing Skill 和参考文章。它们仅对作者可见。
+2. 新建文章，输入公开的 ChatGPT、Claude 分享链接或网页地址。检查提取结果。需要登录、页面只提供占位符或站点拒绝访问时，可手动粘贴原文。
+3. 点击「复制给 Codex」会复制包含写作资料的提示，仅在可信会话中使用。将完整 Markdown 通过「导入成稿」写入编辑器。也可直接手写。
+4. 对照预览保存草稿。创建并选择私人文件夹，保存当前版本，再确认发布。文章网址后缀可选，留空时自动生成。请先核对正文中是否有私密信息。
+
+生产使用私有 Vercel Blob，限生产环境连接 `BLOB_READ_WRITE_TOKEN`。本地默认使用被 Git 忽略的 `.studio/library.json`。单作者版本使用一个 JSON 文件和条件写入，接近 3.5 MB 时需清理草稿或迁移。上线前请确认访问控制，切勿把私有存储接入不可信的预览部署。
+
+可选的直接生成使用 Vercel AI Gateway 的部署身份。确认额度、模型和隐私范围后，设置 `STUDIO_AI_ENABLED=1` 与 `STUDIO_MODEL`，重新部署。点击生成并确认后会发送来源、原文和写作资料，可能产生模型费用。网关无权发布。
+
+## 随仓库发布 Markdown
+
+在 `content/posts/` 新建 `my-article.md`，文件名即网址后缀，只用小写英文、数字和短横线。示例文件内容如下。
+
+```markdown
+---
+title: 我的第一篇笔记
+date: 2026-02-17
+excerpt: 用一个小例子说明缓存如何工作。
+tags: [Web]
+---
+
+## 一次请求
+
+正文写在这里。
+```
+
+文件与 [fallbackPosts](src/content/fallback.ts) 都是公开内容。请勿将草稿提交到仓库。所有来源按日期倒序合并，保持网址唯一。文章列表可搜索正文并按标签筛选，Markdown 支持表格、目录、代码高亮和复制。外部图片以链接展示，原始 HTML 不执行。
 
 ## 维护网站
 
@@ -65,7 +90,7 @@ node scripts/check-site.mjs https://skelita.com
 
 [个人网站第一阶段](openspec/changes/launch-personal-site/proposal.md) 覆盖个人主页、项目展示和域名接入。上线进度见[任务清单](openspec/changes/launch-personal-site/tasks.md)。
 
-[从链接到技术文章](openspec/changes/add-url-to-article-publishing/proposal.md) 是待审阅的 OpenSpec 提案。计划支持从 ChatGPT、Claude 分享链接或普通网页生成 Markdown 初稿，由作者编辑、选择文件夹并确认发布。当前版本尚未提供此功能。
+[从链接到技术文章](openspec/changes/add-url-to-article-publishing/proposal.md) 的实施与实际验收范围见[任务清单](openspec/changes/add-url-to-article-publishing/tasks.md)。
 
 开发流程和提交前检查见[贡献指南](CONTRIBUTING.md)。
 

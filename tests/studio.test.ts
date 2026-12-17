@@ -1,0 +1,94 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { change, emptyLibrary, mutation, type Draft } from "../src/studio/model";
+import { extract } from "../src/studio/extract";
+import { publicAddress } from "../src/studio/fetch";
+import { login, authorized } from "../src/studio/auth";
+import { writingInput, parseArticle } from "../src/studio/write";
+import { markdownPost } from "../src/content/markdown";
+import { fallbackPosts } from "../src/content/fallback";
+
+const sample: Draft = {
+  id: crypto.randomUUID(), title: "Test", slug: "test", folder: "",
+  body: "Test body", source: "https://example.org/post", tags: [],
+};
+
+test("legacy article order, slugs and body format", () => {
+  assert.deepEqual(fallbackPosts.map(p => p.slug),
+    ["building-a-writing-first-blog", "from-backend-to-frontend", "minimal-ui-notes"]);
+  assert.ok(fallbackPosts.every(p => Array.isArray(p.content) && p.content.length === 5));
+});
+
+test("Markdown front matter, tags, and invalid file names", () => {
+  const text = "---\ntitle: Hello\ndate: 2026-01-01\nexcerpt: Test\ntags: [AI]\n---\n## World";
+  assert.equal(markdownPost("notes.md", text).content, "## World");
+  assert.throws(() => markdownPost("../notes.md", text));
+  assert.throws(() => markdownPost("notes.md", text.replace("2026-01-01", "yesterday")));
+});
+
+test("access requires the configured key and an unexpired signature", () => {
+  process.env.STUDIO_ACCESS_KEY = crypto.randomUUID();
+  assert.equal(login("wrong"), null);
+  const session = login(process.env.STUDIO_ACCESS_KEY)!;
+  assert.ok(authorized(session));
+  assert.ok(!authorized(session + "bad"));
+  assert.ok(!authorized("0." + session.split(".").slice(1).join(".")));
+  delete process.env.STUDIO_ACCESS_KEY;
+  assert.ok(!authorized(session));
+});
+
+test("draft is private through save, folder change, stale version and publication retry", () => {
+  const saved = change(emptyLibrary(), 0, { action: "save", draft: sample }, []);
+  assert.equal(saved.published.length, 0);
+  const publish = { action: "publish" as const, folder: "AI", id: sample.id, confirmed: true as const };
+  assert.throws(() => mutation.parse({ ...publish, confirmed: false }));
+  assert.throws(() => change(saved, 1, publish, []));
+  const folder = change(saved, 1, { action: "folder", folder: "AI" }, []);
+  const edited = change(folder, 2, { action: "save", draft: { ...sample, folder: "AI", body: "Revised" } }, []);
+  assert.throws(() => change(edited, 2, publish, []));
+  assert.throws(() => change(edited, 3, { ...publish, folder: "Other" }, []));
+  assert.throws(() => change(edited, 3, publish, ["test"]));
+  assert.equal(edited.drafts.length, 1);
+  const result = change(edited, 3, publish, []);
+  assert.equal(result.published[0].content, "Revised");
+  assert.equal(result.drafts.length, 0);
+  assert.equal(change(result, 3, publish, []).published.length, 1);
+});
+
+test("public addresses only", () => {
+  for (const ip of ["::1", "::ffff:127.0.0.1", "10.1.1.1", "169.254.169.254", "fc00::1", "127.0.0.1"])
+    assert.equal(publicAddress(ip), false);
+  assert.ok(publicAddress("8.8.8.8"));
+});
+
+const question = "Explain the HTTP cache headers in this code.";
+const answer = "Cache-Control tells a browser how to reuse an HTTP response.";
+test("ChatGPT application JSON only reads public messages in order", () => {
+  const conversation = { messages: [{ role: "user", content: question }, { role: "assistant", content: answer }] };
+  const json = JSON.stringify({ conversation, other: "ignored" });
+  const result = extract('<script type="application/json">' + json + "</script>", "https://chatgpt.com/share/test");
+  assert.equal(result.text, "user: " + question + "\n\nassistant: " + answer);
+});
+
+test("Claude markup and empty conversation", () => {
+  const url = "https://claude.ai/share/test";
+  const html = '<div data-testid="user-message">' + question + '</div><div class="font-claude-response">' + answer + '</div>';
+  assert.equal(extract(html, url).text, "user: " + question + "\n\nassistant: " + answer);
+  assert.throws(() => extract("<p>Sign in</p>", url));
+});
+
+test("web extraction strips navigation and keeps code", () => {
+  const html = "<nav>Ignore</nav><article><p>" + answer + "</p><pre>const x = 1;</pre></article><footer>Ignore</footer>";
+  const { text } = extract(html, "https://example.org/");
+  assert.match(text, /const x = 1;/);
+  assert.doesNotMatch(text, /Ignore/);
+});
+
+test("writing profile and source are separated, incomplete results rejected", () => {
+  const input = writingInput(sample.source, answer, { style: "style-A", skill: "skill-B", examples: "example-C" });
+  for (const part of ["style-A", "skill-B", "example-C"]) assert.ok(input[0].content.includes(part));
+  assert.deepEqual(JSON.parse(input[1].content), { source: sample.source, text: answer });
+  assert.throws(() => parseArticle("# Only title"));
+  assert.throws(() => parseArticle("# Outline\n" + "## Section\n".repeat(30)));
+  assert.equal(parseArticle("# Test\n" + answer.repeat(4)).title, "Test");
+});

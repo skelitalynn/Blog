@@ -5,6 +5,8 @@ import { siteConfig } from "@/config/site";
 import { pageMetadata } from "@/config/metadata";
 import { getAllPosts, getProjects, getSiteSettings } from "@/content/api";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = pageMetadata("/about", "About", siteConfig.description);
 
 export default async function AboutPage() {

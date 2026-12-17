@@ -7,11 +7,13 @@ import type { PostSummary } from "@/content/types";
 
 type BlogListProps = {
   posts: readonly PostSummary[];
+  index: Record<string, string>;
 };
 
 const ALL_TAG = "All";
 
-export function BlogList({ posts }: BlogListProps) {
+export function BlogList({ posts, index }: BlogListProps) {
+  const [query, setQuery] = useState("");
   const [activeTag, setActiveTag] = useState(ALL_TAG);
 
   const tags = useMemo(() => {
@@ -28,17 +30,22 @@ export function BlogList({ posts }: BlogListProps) {
   }, [posts]);
 
   const filteredPosts = useMemo(() => {
-    if (activeTag === ALL_TAG) return posts;
-    return posts.filter((post) => post.tags.includes(activeTag));
-  }, [activeTag, posts]);
+    const term = query.trim().toLowerCase();
+    return posts.filter(post => (activeTag === ALL_TAG || post.tags.includes(activeTag))
+      && (!term || index[post.slug].includes(term)));
+  }, [activeTag, posts, query, index]);
 
   return (
     <>
+      <input type="search" aria-label="Search articles" placeholder="Search articles…"
+        value={query} onChange={event => setQuery(event.target.value)}
+        className="mb-5 w-full rounded-lg border bg-transparent px-3 py-2 text-sm" />
       <div className="mb-4 mt-[-4px] flex flex-wrap gap-2">
         {tags.map((tag) => (
           <button
             key={tag.name}
             type="button"
+            aria-pressed={activeTag === tag.name}
             onClick={() => setActiveTag(tag.name)}
             className={`rounded-full border px-2.5 py-1 text-[13px] ${
               activeTag === tag.name
@@ -52,6 +59,7 @@ export function BlogList({ posts }: BlogListProps) {
       </div>
 
       <section>
+        {!filteredPosts.length && <p role="status" className="text-muted">No matching articles.</p>}
         {filteredPosts.map((post) => (
           <article key={post.slug} className="mb-3 rounded-[14px] border border-line p-[14px]">
             <h2 className="mb-1 text-[22px] tracking-[-0.015em]">

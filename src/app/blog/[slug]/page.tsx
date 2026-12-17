@@ -4,16 +4,13 @@ import { notFound } from "next/navigation";
 
 import { pageMetadata } from "@/config/metadata";
 import { PostBody } from "@/components/post-body";
-import { getAllPostSlugs, getAllPosts, getPostBySlug } from "@/content/api";
+import { getAllPosts, getPostBySlug } from "@/content/api";
 
 type BlogArticlePageProps = {
   params: { slug: string };
 };
 
-export async function generateStaticParams() {
-  const slugs = await getAllPostSlugs();
-  return slugs.map((slug) => ({ slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -29,6 +26,11 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
   if (!post) notFound();
 
   const allPosts = await getAllPosts();
+  const related = allPosts
+    .filter(item => item.slug !== post.slug)
+    .map(item => ({ item, score: item.tags.filter(tag => post.tags.includes(tag)).length }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score).slice(0, 3);
   const index = allPosts.findIndex((item) => item.slug === params.slug);
   const prev = index > 0 ? allPosts[index - 1] : null;
   const next = index < allPosts.length - 1 ? allPosts[index + 1] : null;
@@ -74,6 +76,11 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
           </Link>
         )}
       </div>
+      {related.length > 0 && <aside className="mt-9 space-y-2">
+        <h2 className="font-semibold">Related writing</h2>
+        {related.map(({ item }) => <Link className="block hover:underline" key={item.slug}
+          href={`/blog/${item.slug}`}>{item.title}</Link>)}
+      </aside>}
     </article>
   );
 }

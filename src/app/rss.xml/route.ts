@@ -6,6 +6,8 @@ function escapeXml(value: string) {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   const posts = await getAllPosts();
 
@@ -33,7 +35,7 @@ export async function GET() {
   return new Response(xml, {
     headers: {
       "Content-Type": "application/rss+xml; charset=UTF-8",
-      "Cache-Control": "s-maxage=3600, stale-while-revalidate=86400",
+      "Cache-Control": "no-cache",
     },
   });
 }
