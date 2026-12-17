@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "tsx --test tests/*.test.ts",
-    "studio:draft": "tsx scripts/studio-draft.ts"
+    "studio:draft": "tsx scripts/studio-draft.ts",
+    "studio:setup": "tsx scripts/studio-setup.ts"
   },
   "dependencies": {
     "@vercel/blob": "^2.9.0",

@@ -27,7 +27,9 @@ npm run dev
 
 ## 私人写作工作台
 
-打开 `/studio`，输入部署环境中的 `STUDIO_ACCESS_KEY`。本地可在 `.env.local` 设置独立的随机口令（至少 32 字符），重启后生效。不要复用生产口令。会话有效期 8 小时。
+首次使用时，在浏览器打开管理员生成的私人设置文件，点击链接并自选密码。链接有效期 7 天，设置成功后自动登录并作废链接。以后在 [Studio](https://skelita.com/studio) 输入密码即可。点击「修改密码」验证当前密码后保存新密码，其他会话立即失效。会话有效期 8 小时。
+
+本地初始化请在启动开发服务器前运行 `npm run studio:setup -- ../studio-local.html`。仅在已核对关联项目的受信环境里，使用 `vercel env run --environment production -- npm run studio:setup -- ../studio-private.html` 初始化生产环境。生成的文件必须保存在仓库外，不得分享。再次生成会替换未使用的链接。已设置密码后，初始化命令无法覆盖它。
 
 1. 在写作设置里保存个人风格、Writing Skill 和参考文章。它们仅对作者可见。
 2. 新建文章，输入公开的 ChatGPT、Claude 分享链接或网页地址。检查提取结果。需要登录、页面只提供占位符或站点拒绝访问时，可手动粘贴原文。
@@ -38,7 +40,7 @@ npm run dev
 
 生产使用私有 Vercel Blob，限生产环境连接 `BLOB_READ_WRITE_TOKEN`。本地默认使用被 Git 忽略的 `.studio/library.json`。单作者版本使用一个 JSON 文件和条件写入，接近 3.5 MB 时需清理草稿或迁移。上线前请确认访问控制，切勿把私有存储接入不可信的预览部署。
 
-可选的直接生成使用 Vercel AI Gateway 的部署身份。确认额度、模型和隐私范围后，设置 `STUDIO_AI_ENABLED=1` 与 `STUDIO_MODEL`，重新部署。点击生成并确认后会发送来源、原文和写作资料，可能产生模型费用。网关无权发布。
+可选的直接生成使用 Vercel AI Gateway 的部署身份。确认额度、模型和隐私范围后，设置 `STUDIO_AI_ENABLED=1` 与 `STUDIO_MODEL`，重新部署。核对并确认可公开后，网关仅接收链接和正文，可能产生模型费用。私人 Skill、风格和样文仅供当前项目的 Codex 会话使用。网关无权发布。
 
 ## 随仓库发布 Markdown
 

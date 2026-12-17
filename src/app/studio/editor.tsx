@@ -47,13 +47,19 @@ export default function Editor({ initial, library, model, update, close }: Props
     return result.text;
   }
   async function write(action: "prompt" | "generate") {
-    if (action === "generate" && !confirm("向 " + model + " 发送来源、正文、风格、Skill 和样文？生成结果只写入当前编辑器。")) return;
+    if (action === "generate" && !text) {
+      await extract();
+      setMessage("请核对提取的正文，移除私人信息后再点击生成初稿。");
+      return;
+    }
+    if (action === "generate" && !confirm("确认链接和正文均可公开，并通过 Vercel AI Gateway 发送给 " + model + "？不会附带私人写作设置。")) return;
     if (action === "generate" && draft.body && !confirm("生成成功后将替换当前编辑内容，是否继续？")) return;
-    const result = await send({ action, source: draft.source, text: text || await extract(), consent: true });
+    const result = await send({ action, source: draft.source, text: text || await extract(),
+      consent: action === "generate" ? "public-source-only" : undefined });
     if (action === "prompt") {
       try {
         await navigator.clipboard.writeText(result.prompt);
-        setMessage("已复制含私人样文的提示，请仅粘贴到可信的 Codex 会话。");
+        setMessage("已复制含私人样文的提示，请仅粘贴到当前项目的 Codex 会话。");
       } catch {
         setCopiedPrompt(result.prompt);
         setMessage("请手动复制下方提示。");

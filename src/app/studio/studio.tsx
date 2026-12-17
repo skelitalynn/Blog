@@ -3,12 +3,15 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Draft, Library, Mutation } from "@/studio/model";
 import { send } from "./client";
+import { PasswordForm } from "./password";
 import Editor from "./editor";
 
 const tabs = ["草稿", "已发布", "写作设置"] as const;
 type Tab = typeof tabs[number];
 
 export default function Studio() {
+  const [setup, setSetup] = useState("");
+  const [changePassword, setChangePassword] = useState(false);
   const [library, setLibrary] = useState<Library>();
   const [editor, setEditor] = useState<Draft>();
   const [tab, setTab] = useState<Tab>("草稿");
@@ -26,6 +29,13 @@ export default function Studio() {
   }, []);
 
   useEffect(() => {
+    const token = new URLSearchParams(location.hash.slice(1)).get("setup");
+    if (token) {
+      setSetup(token);
+      history.replaceState(history.state, "", location.pathname);
+      setLoading(false);
+      return;
+    }
     load().catch(e => { if (e.message !== "请先登录。") setNotice(e.message); })
       .finally(() => setLoading(false));
   }, [load]);
@@ -46,19 +56,10 @@ export default function Studio() {
   }
 
   if (loading) return <p className="py-12 text-muted">正在打开 Studio…</p>;
-  if (!library) return (
-    <form className="studio login" lang="zh-CN" onSubmit={event => {
-      event.preventDefault();
-      const key = new FormData(event.currentTarget).get("key");
-      run(async () => { await send({ action: "login", key }); await load(); });
-    }}>
-      <h1>Studio</h1>
-      <p>Skelita Lynn 的私人写作空间</p>
-      <label>作者口令<input name="key" type="password" autoComplete="current-password" required /></label>
-      <button disabled={busy} className="primary">进入工作台</button>
-      <p role="status">{notice}</p>
-    </form>
-  );
+  if (!library) return <>
+    <PasswordForm setup={setup} done={async () => { setSetup(""); await load(); }} />
+    {notice && <p role="alert">{notice}</p>}
+  </>;
 
   if (editor) return <Editor initial={editor} library={library} model={model}
     update={update} close={published => {
@@ -74,11 +75,15 @@ export default function Studio() {
     <div className="studio" lang="zh-CN">
       <div className="bar">
         <h1>Studio</h1>
+        <button className="quiet" aria-expanded={changePassword} onClick={() => setChangePassword(v => !v)}>
+          {changePassword ? "收起" : "修改密码"}
+        </button>
         <button className="quiet" onClick={() => run(async () => {
           await send({ action: "logout" });
           location.reload();
         })}>退出</button>
       </div>
+      {changePassword && <PasswordForm change done={async () => {}} />}
       <nav className="bar">
         {tabs.map(name => <button key={name} aria-pressed={name === tab} disabled={busy}
           onClick={() => { setTab(name); setNotice(""); }}>{name}</button>)}
@@ -96,7 +101,7 @@ export default function Studio() {
             setNotice("写作设置已保存。");
           });
         }}>
-          <p>仅作者可见。生成时使用保存的版本。{model ? "当前模型 · " + model : "当前可复制写作提示给 Codex"}</p>
+          <p>这些设置仅供当前项目的 Codex 写作使用。{model && "站内模型 " + model + " 只接收确认可公开的链接与正文。"}</p>
           <label>个人风格<textarea name="style" rows={4} maxLength={5000} defaultValue={library.settings.style} /></label>
           <label>Writing Skill<textarea name="skill" rows={10} maxLength={18000} defaultValue={library.settings.skill} /></label>
           <label>参考文章<textarea name="examples" rows={10} maxLength={24000} defaultValue={library.settings.examples} /></label>

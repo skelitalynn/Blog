@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { bundledPosts } from "@/content/api";
-import { authorized, sessionName, login, lifetime } from "@/studio/auth";
+import { authorized, sessionName, login, lifetime, setupPassword } from "@/studio/auth";
 import { mutation, sourceUrl, StudioError } from "@/studio/model";
 import { save, readLibrary } from "@/studio/storage";
 import { importSource } from "@/studio/fetch";
@@ -27,9 +27,20 @@ export async function POST(req: NextRequest) {
   if (Number(req.headers.get("content-length")) > 800000) return reply({ error: "请求过大。" }, 413);
   try {
     const input = await req.json();
-    if (input?.action === "login") {
-      const token = login(z.string().max(200).parse(input.key));
-      if (!token) return reply({ error: "口令无效或后台未配置。" }, 401);
+    const cookie = req.cookies.get(sessionName)?.value;
+    if (input?.action === "login" || input?.action === "setup" || input?.action === "password") {
+      const password = z.string().min(1).max(128).parse(input.password);
+      if (input.action !== "login" && input.confirm !== password) throw new StudioError("两次输入的密码不一致。");
+      let token;
+      if (input.action === "setup") {
+        token = await setupPassword(z.string().length(64).parse(input.setup), password);
+      } else if (input.action === "password") {
+        if (!cookie) return reply({ error: "请先登录。" }, 401);
+        token = await login(z.string().min(1).max(128).parse(input.current), { session: cookie, password });
+      } else {
+        token = await login(password);
+      }
+      if (!token) return reply({ error: "密码错误或登录已失效。" }, 401);
       const res = reply({ ok: true });
       res.cookies.set(sessionName, token, { ...options, maxAge: lifetime });
       return res;
@@ -39,19 +50,19 @@ export async function POST(req: NextRequest) {
       res.cookies.set(sessionName, "", { ...options, maxAge: 0 });
       return res;
     }
-    if (!authorized(req.cookies.get(sessionName)?.value)) return reply({ error: "请先登录。" }, 401);
+    if (!(await authorized(cookie))) return reply({ error: "请先登录。" }, 401);
     if (input.action === "read") {
       return reply({ library: (await readLibrary()).data, model, enabled: process.env.STUDIO_AI_ENABLED === "1" });
     }
     if (input.action === "extract") return reply(await importSource(sourceUrl.parse(input.source)));
     if (input.action === "generate" || input.action === "prompt") {
       const { source, text } = writing.parse(input);
-      const { data } = await readLibrary();
       if (input.action === "prompt") {
+        const { data } = await readLibrary();
         return reply({ prompt: writingInput(source, text, data.settings).map(m => m.content).join("\n\n") });
       }
-      if (input.consent !== true) throw new StudioError("请先确认发送范围。");
-      return reply(await generate(source, text, data.settings));
+      if (input.consent !== "public-source-only") throw new StudioError("请先确认发送范围。");
+      return reply(await generate(source, text));
     }
     const command = mutation.parse(input);
     const reserved = command.action === "publish" ? (await bundledPosts()).map(p => p.slug) : [];

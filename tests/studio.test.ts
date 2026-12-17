@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { change, emptyLibrary, mutation, type Draft } from "../src/studio/model";
 import { extract } from "../src/studio/extract";
 import { publicAddress } from "../src/studio/fetch";
-import { login, authorized } from "../src/studio/auth";
+
 import { writingInput, parseArticle } from "../src/studio/write";
 import { markdownPost } from "../src/content/markdown";
 import { fallbackPosts } from "../src/content/fallback";
@@ -24,17 +24,6 @@ test("Markdown front matter, tags, and invalid file names", () => {
   assert.equal(markdownPost("notes.md", text).content, "## World");
   assert.throws(() => markdownPost("../notes.md", text));
   assert.throws(() => markdownPost("notes.md", text.replace("2026-01-01", "yesterday")));
-});
-
-test("access requires the configured key and an unexpired signature", () => {
-  process.env.STUDIO_ACCESS_KEY = crypto.randomUUID();
-  assert.equal(login("wrong"), null);
-  const session = login(process.env.STUDIO_ACCESS_KEY)!;
-  assert.ok(authorized(session));
-  assert.ok(!authorized(session + "bad"));
-  assert.ok(!authorized("0." + session.split(".").slice(1).join(".")));
-  delete process.env.STUDIO_ACCESS_KEY;
-  assert.ok(!authorized(session));
 });
 
 test("draft is private through save, folder change, stale version and publication retry", () => {
@@ -101,13 +90,22 @@ test("generation can retry after interruption without touching publication", asy
   const token = async () => "mock";
   try {
     process.env.STUDIO_AI_ENABLED = "1";
+    state.settings.examples = "private article";
+    state.settings.skill = "private editing rules";
+    global.fetch = async (_, options) => {
+      const payload = String(options?.body);
+      assert.doesNotMatch(payload, /private article|private editing rules|写作样文/);
+      assert.ok(payload.includes(sample.source) && payload.includes(answer));
+      return Response.json({ error: { type: "customer_verification_required" } }, { status: 403 });
+    };
+    await assert.rejects(generate(sample.source, answer, token), /账户验证/);
     let finished = false;
     global.fetch = async () => Response.json({ choices: [{
       finish_reason: finished ? "stop" : "length", message: { content: "# Test\n" + answer.repeat(3) },
     }] });
-    await assert.rejects(generate(sample.source, answer, state.settings, token), /中断/);
+    await assert.rejects(generate(sample.source, answer, token), /中断/);
     finished = true;
-    const article = await generate(sample.source, answer, state.settings, token);
+    const article = await generate(sample.source, answer, token);
     assert.equal(article.title, "Test");
     assert.equal(state.published.length, 0);
   } finally {
