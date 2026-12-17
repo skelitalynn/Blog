@@ -9,7 +9,10 @@ const cloud = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 
 export async function readLibrary(): Promise<{ data: Library; etag?: string }> {
   if (cloud) {
-    const result = await get(key, { access: "private", useCache: false });
+    // Compressed reads may return a weak ETag, which conditional writes reject.
+    const result = await get(key, {
+      access: "private", useCache: false, headers: { "Accept-Encoding": "identity" },
+    });
     if (!result) return { data: emptyLibrary() };
     if (result.statusCode !== 200) throw new Error("Unexpected storage response");
     return { data: await new Response(result.stream).json(), etag: result.blob.etag };

@@ -92,3 +92,27 @@ test("writing profile and source are separated, incomplete results rejected", ()
   assert.throws(() => parseArticle("# Outline\n" + "## Section\n".repeat(30)));
   assert.equal(parseArticle("# Test\n" + answer.repeat(4)).title, "Test");
 });
+
+test("generation can retry after interruption without touching publication", async () => {
+  const { generate } = await import("../src/studio/write");
+  const state = emptyLibrary();
+  const originalFetch = global.fetch;
+  const before = process.env.STUDIO_AI_ENABLED;
+  const token = async () => "mock";
+  try {
+    process.env.STUDIO_AI_ENABLED = "1";
+    let finished = false;
+    global.fetch = async () => Response.json({ choices: [{
+      finish_reason: finished ? "stop" : "length", message: { content: "# Test\n" + answer.repeat(3) },
+    }] });
+    await assert.rejects(generate(sample.source, answer, state.settings, token), /中断/);
+    finished = true;
+    const article = await generate(sample.source, answer, state.settings, token);
+    assert.equal(article.title, "Test");
+    assert.equal(state.published.length, 0);
+  } finally {
+    global.fetch = originalFetch;
+    if (before === undefined) delete process.env.STUDIO_AI_ENABLED;
+    else process.env.STUDIO_AI_ENABLED = before;
+  }
+});

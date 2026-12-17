@@ -25,11 +25,11 @@ export function parseArticle(output: string) {
   return { title, body };
 }
 
-export async function generate(source: string, text: string, prefs: Preferences) {
+export async function generate(source: string, text: string, prefs: Preferences, token = getVercelOidcToken) {
   if (process.env.STUDIO_AI_ENABLED !== "1") throw new StudioError("网关未启用，可复制写作提示交给 Codex。");
   const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
     method: "POST", signal: AbortSignal.timeout(90000),
-    headers: { Authorization: "Bearer " + await getVercelOidcToken(), "Content-Type": "application/json" },
+    headers: { Authorization: "Bearer " + await token(), "Content-Type": "application/json" },
     body: JSON.stringify({ model, messages: writingInput(source, text, prefs), max_completion_tokens: 6000 }),
   });
   if (!response.ok) throw new StudioError("模型调用失败，请检查网关额度和模型配置，或复制提示交给 Codex。");

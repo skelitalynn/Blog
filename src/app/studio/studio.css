@@ -48,3 +48,5 @@
   .studio .bar { gap: .5rem; }
   .studio .entry .article-link { flex-basis: 100%; }
 }
+.studio fieldset { min-inline-size: 0; }
+.studio .panes > * { max-width: 100%; }
