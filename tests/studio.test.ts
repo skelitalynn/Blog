@@ -116,3 +116,39 @@ test("generation can retry after interruption without touching publication", asy
     else process.env.STUDIO_AI_ENABLED = before;
   }
 });
+
+test("local storage reloads saved drafts, rejects competing updates and recovers a failed write", async () => {
+  const { mkdtemp, mkdir, rename, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const original = process.cwd();
+  const cwd = await mkdtemp(join(tmpdir(), "studio-test-"));
+  const token = process.env.BLOB_READ_WRITE_TOKEN;
+  const vercel = process.env.VERCEL;
+  delete process.env.BLOB_READ_WRITE_TOKEN;
+  delete process.env.VERCEL;
+  try {
+    process.chdir(cwd);
+    const { readLibrary, save } = await import("../src/studio/storage");
+    await save(0, { action: "save", draft: sample }, []);
+    const attempts = await Promise.allSettled(["one", "two"].map(folder =>
+      save(1, { action: "folder", folder }, [])));
+    assert.deepEqual(attempts.map(x => x.status), ["fulfilled", "rejected"]);
+    const ready = await save(2, { action: "save", draft: { ...sample, folder: "one" } }, []);
+    const publish = { action: "publish" as const, id: sample.id, folder: "one", confirmed: true as const };
+    await rename(".studio/library.json", ".studio/saved.json");
+    await mkdir(".studio/library.json");
+    await assert.rejects(save(3, publish, []));
+    await rm(".studio/library.json", { recursive: true });
+    await rename(".studio/saved.json", ".studio/library.json");
+    assert.deepEqual((await readLibrary()).data, ready);
+    const published = await save(3, publish, []);
+    assert.equal(published.published.length, 1);
+    assert.equal(published.drafts.length, 0);
+  } finally {
+    process.chdir(original);
+    if (token !== undefined) process.env.BLOB_READ_WRITE_TOKEN = token;
+    if (vercel !== undefined) process.env.VERCEL = vercel;
+    await rm(cwd, { recursive: true, force: true });
+  }
+});
