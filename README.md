@@ -4,6 +4,15 @@
 
 当前没有 CMS、没有数据库、没有后端服务。项目内容主要维护在 `src/content/`，页面和路由主要维护在 `src/app/`。
 
+## 需求与开发流程
+
+本项目采用 [OpenSpec](https://github.com/Fission-AI/OpenSpec) 管理变更。先审阅提案、验收场景和设计，确认后再按任务清单实施，验收通过后归档。
+
+**待审阅 · [URL-to-Article AI Publishing Workflow](openspec/changes/add-url-to-article-publishing/proposal.md)**
+作者提交一个对话分享链接或网页链接，AI 按个人写作规范生成完整 Markdown 初稿。作者审阅、编辑、保存并选择自己的文件夹，只有亲自确认后才会发布到博客。此功能尚未实现。
+
+可用 `npx --yes @fission-ai/openspec@2.4.1 validate add-url-to-article-publishing --strict` 校验该提案。
+
 ## 快速启动
 
 ```bash
