@@ -1,8 +1,15 @@
 import { fallbackPosts, fallbackSiteSettings } from "./fallback";
-import type { Post, SiteSettings } from "./types";
+import { projects } from "./projects";
+import type { Post, PostSummary, Project, SiteSettings } from "./types";
 
-export async function getAllPosts(): Promise<Post[]> {
-  return fallbackPosts;
+export async function getAllPosts(): Promise<PostSummary[]> {
+  return fallbackPosts.map(({ slug, title, excerpt, date, tags, readTime }) => ({
+    slug, title, excerpt, date, tags, readTime,
+  }));
+}
+
+export async function getProjects(): Promise<Project[]> {
+  return projects;
 }
 
 export async function getPostBySlug(slug: string): Promise<Post | null> {

@@ -1,0 +1,9 @@
+import type { Post } from "@/content/types";
+
+export function PostBody({ content }: Pick<Post, "content">) {
+  return (
+    <div className="max-w-[680px] space-y-3 leading-[1.72]">
+      {content.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+    </div>
+  );
+}

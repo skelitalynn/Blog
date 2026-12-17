@@ -3,16 +3,10 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
-type BlogPost = {
-  slug: string;
-  title: string;
-  excerpt: string;
-  date: string;
-  tags: readonly string[];
-};
+import type { PostSummary } from "@/content/types";
 
 type BlogListProps = {
-  posts: readonly BlogPost[];
+  posts: readonly PostSummary[];
 };
 
 const ALL_TAG = "All";

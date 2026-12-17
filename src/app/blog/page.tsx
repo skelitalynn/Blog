@@ -1,12 +1,9 @@
-import type { Metadata } from "next";
 
 import { BlogList } from "@/components/blog-list";
+import { pageMetadata } from "@/config/metadata";
 import { getAllPosts } from "@/content/api";
 
-export const metadata: Metadata = {
-  title: "Posts",
-  description: "Writing archive with tag-based filtering.",
-};
+export const metadata = pageMetadata("/blog", "Posts", "Technical articles by Skelita Lynn, organized by topic.");
 
 export default function BlogPage() {
   const postsPromise = getAllPosts();

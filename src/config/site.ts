@@ -2,7 +2,7 @@ export const siteConfig = {
   name: "0xApple's Blog",
   title: "Personal Blog",
   description:
-    "A minimal personal website with writing-first posts and clean, readable design.",
+    "Skelita Lynn (0xApple) shares open-source projects and technical notes on AI agents, Web3 and full-stack development.",
   links: {
     github: "https://github.com/skelitalynn",
     x: "https://x.com/LynnSkelita",

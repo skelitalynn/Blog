@@ -1,24 +1,29 @@
+import { siteConfig } from "@/config/site";
+import { siteUrl } from "@/config/metadata";
 import { getAllPosts } from "@/content/api";
 
+function escapeXml(value: string) {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
 export async function GET() {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
   const posts = await getAllPosts();
 
   const xml = `<?xml version="1.0" encoding="UTF-8" ?>
 <rss version="2.0">
   <channel>
-    <title>Your Name Blog</title>
+    <title>${escapeXml(siteConfig.name)}</title>
     <link>${siteUrl}</link>
-    <description>Personal writing archive</description>
+    <description>${escapeXml(siteConfig.description)}</description>
     ${posts
       .map(
         (post) => `
     <item>
-      <title><![CDATA[${post.title}]]></title>
-      <link>${siteUrl}/blog/${post.slug}</link>
-      <description><![CDATA[${post.excerpt}]]></description>
+      <title>${escapeXml(post.title)}</title>
+      <link>${siteUrl}/blog/${escapeXml(post.slug)}</link>
+      <description>${escapeXml(post.excerpt)}</description>
       <pubDate>${new Date(post.date).toUTCString()}</pubDate>
-      <guid>${siteUrl}/blog/${post.slug}</guid>
+      <guid>${siteUrl}/blog/${escapeXml(post.slug)}</guid>
     </item>`,
       )
       .join("")}

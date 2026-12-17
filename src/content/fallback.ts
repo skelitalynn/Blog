@@ -56,11 +56,9 @@ export const fallbackPosts: Post[] = [
 export const fallbackSiteSettings: SiteSettings = {
   title: siteConfig.title,
   description: siteConfig.description,
-  aboutIntro: "AI Agent | Web3 | Full-Stack Dev | INTJ",
+  aboutIntro: "AI agents · Web3 · Full-stack development",
   aboutParagraphs: [
-    "✦ Hi ! I'm Skelita Lynn.You can call me Skelita or my nickname,Apple.",
-    "✧ Born 2005 in China.Study in SCUT now.",
-    "† I'mbuilding AI agent systems and Web3 applications.",
-    "⛧ I'm grateful to live in an open-source world.",
+    "Hi, I’m Skelita Lynn. I also go by 0xApple. I study at South China University of Technology.",
+    "I build AI agents and Web3 applications. This is where I share my open-source projects and write about what I learn along the way.",
   ],
 };

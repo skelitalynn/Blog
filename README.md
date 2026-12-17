@@ -39,18 +39,31 @@ npm run dev
 | 站点名称、导航、社交链接 | [site.ts](src/config/site.ts) |
 | 个人介绍、显示名和头像 | [fallback.ts](src/content/fallback.ts)、[About 页面](src/app/about/page.tsx)、[avatar.png](public/avatar.png) |
 | 项目列表 | [projects.ts](src/content/projects.ts) |
-| 文章和个人介绍的读取逻辑 | [api.ts](src/content/api.ts) |
+| 文章、项目和个人介绍的读取逻辑 | [api.ts](src/content/api.ts) |
 | 标签筛选和全局样式 | [blog-list.tsx](src/components/blog-list.tsx)、[globals.css](src/app/globals.css) |
 
 ### 部署配置
 
 本地默认使用 `http://localhost:3000`。如需测试其他域名，可将 [.env.example](.env.example) 复制为 `.env.local` 后修改。
 
-部署前，在托管平台设置 `NEXT_PUBLIC_SITE_URL` 为公开站点地址，包含协议且末尾不加斜杠。重新构建后检查 [RSS](src/app/rss.xml/route.ts) 和 [站点地图](src/app/sitemap.ts) 中的链接。
+构建时设置 `NEXT_PUBLIC_SITE_URL` 为公开站点地址。页面规范链接、分享卡片、RSS、站点地图和 robots.txt 共用这个值。站点名称与简介见 [site.ts](src/config/site.ts)。
 
-如果复用此项目，请另外检查 [layout.tsx](src/app/layout.tsx) 的 `metadataBase` 和 RSS 的频道标题。两处仍使用占位值，不随上述变量更新。
+### skelita.com 上线步骤
+
+1. 在部署本仓库的 Vercel 项目中添加 `skelita.com` 和 `www.skelita.com`，将 www 设置为永久跳转到根域名。
+2. 先备份 DNSPod 原有网站记录，按 Vercel 对该项目给出的值调整根域与 www，保留邮件和其他子域记录。按需完成归属验证。
+3. 验证 HTTPS、主页和旧文章地址。检查 www 跳转保留原路径与查询参数。验证通过前继续使用现有生产地址。
+4. 将 Vercel Production 的 `NEXT_PUBLIC_SITE_URL` 设为 `https://skelita.com` 并重新部署。执行下列检查，确认索引与订阅指向新域名。若切换失败，恢复原记录、生产变量并重新部署。
+
+```bash
+node scripts/check-site.mjs https://skelita.com
+```
+
+本地预演可以在构建时设置目标域名，启动生产服务器后运行 `node scripts/check-site.mjs http://localhost:3000 https://skelita.com`。该检查只读取本地服务器的响应。
 
 ## 开发计划
+
+[个人网站第一阶段](openspec/changes/launch-personal-site/proposal.md) 覆盖个人主页、项目展示和域名接入。上线进度见[任务清单](openspec/changes/launch-personal-site/tasks.md)。
 
 [从链接到技术文章](openspec/changes/add-url-to-article-publishing/proposal.md) 是待审阅的 OpenSpec 提案。计划支持从 ChatGPT、Claude 分享链接或普通网页生成 Markdown 初稿，由作者编辑、选择文件夹并确认发布。当前版本尚未提供此功能。
 

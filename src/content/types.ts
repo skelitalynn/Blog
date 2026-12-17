@@ -1,4 +1,4 @@
-export type Post = {
+export type PostSummary = {
   _id?: string;
   slug: string;
   title: string;
@@ -6,6 +6,9 @@ export type Post = {
   date: string;
   readTime?: string;
   tags: string[];
+};
+
+export type Post = PostSummary & {
   content: string[];
 };
 
@@ -19,6 +22,7 @@ export type SiteSettings = {
 export type Project = {
   name: string;
   year: string;
+  repository: string;
   summary: string;
   stack: string[];
 };

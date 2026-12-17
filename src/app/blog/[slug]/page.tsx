@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { pageMetadata } from "@/config/metadata";
+import { PostBody } from "@/components/post-body";
 import { getAllPostSlugs, getAllPosts, getPostBySlug } from "@/content/api";
 
 type BlogArticlePageProps = {
@@ -19,10 +21,7 @@ export async function generateMetadata({
   const post = await getPostBySlug(params.slug);
   if (!post) return { title: "Post not found" };
 
-  return {
-    title: post.title,
-    description: post.excerpt,
-  };
+  return pageMetadata(`/blog/${post.slug}`, post.title, post.excerpt, post.date);
 }
 
 export default async function BlogArticlePage({ params }: BlogArticlePageProps) {
@@ -41,9 +40,7 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
         <p className="text-sm text-muted">{post.date}</p>
       </header>
 
-      <div className="max-w-[680px] space-y-3 leading-[1.72]">
-        {post.content.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-      </div>
+      <PostBody content={post.content} />
 
       <div className="mt-7 flex flex-wrap gap-2">
         {post.tags.map((tag) => (

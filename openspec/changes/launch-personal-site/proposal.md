@@ -1,0 +1,25 @@
+# Proposal
+
+## Why
+
+读者需要在个人域名下认识 Skelita Lynn、查看真实项目、阅读并订阅技术文章。当前项目列表为示例，页面与订阅的站点信息不一致。
+
+## What Changes
+
+- 保留极简导航、头像、字体、明暗主题与旧文章网址，在 About 补充精选项目、近期文章和 RSS。
+- 统一页面元数据、订阅与索引地址，验证后切换 skelita.com。
+- 分离文章元数据读取和正文展示，为后续 Markdown 接入保留现有段落格式。
+
+## Capabilities
+
+### New Capabilities
+
+- `public-site` 个人主页、真实项目与可订阅的技术博客。
+
+### Modified Capabilities
+
+无。
+
+## Impact
+
+本阶段涉及公开页面、内容层、Vercel 和 DNSPod。后续依次推进 Markdown 与分类、私人 Studio、[人工审稿的 AI 写作流程](../add-url-to-article-publishing/proposal.md)和阅读体验增强。本阶段不开放后台或改写旧文。
