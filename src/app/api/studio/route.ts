@@ -1,28 +1,42 @@
 import { NextRequest, NextResponse } from "next/server";
-import { revalidateTag } from "next/cache";
+
 import { z } from "zod";
-import { bundledPosts } from "@/content/api";
 import { authorized, sessionName, login, lifetime, setupPassword } from "@/studio/auth";
 import { mutation, sourceUrl, StudioError } from "@/studio/model";
 import { save, readLibrary } from "@/studio/storage";
 import { importSource } from "@/studio/fetch";
-import { generate, model, writingInput } from "@/studio/write";
+import { generate, enabled, model, review, writingInput } from "@/studio/write";
 
 export const maxDuration = 120;
 export const dynamic = "force-dynamic";
 
 function reply(data: unknown, status = 200) {
-  return NextResponse.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
+  const headers = { "Cache-Control": "private, no-store", "Content-Type": "application/json" };
+  if (data && typeof data === "object" && "library" in data) {
+    // Library responses may exceed the platform limit for buffered responses.
+    return new NextResponse(new Blob([JSON.stringify(data)]).stream(), { status, headers });
+  }
+  return NextResponse.json(data, { status, headers });
 }
 const writing = z.object({
-  source: sourceUrl, text: z.string().trim().min(40).max(100000),
+  source: sourceUrl,
+  text: z.string().trim().min(40).max(100000),
 });
-const options = { httpOnly: true, sameSite: "strict" as const, path: "/api/studio", secure: !!process.env.VERCEL };
+const options = {
+  httpOnly: true,
+  sameSite: "strict" as const,
+  path: "/api/studio",
+  secure: !!process.env.VERCEL,
+};
 
 export async function POST(req: NextRequest) {
   const origin = process.env.VERCEL ? process.env.NEXT_PUBLIC_SITE_URL : req.nextUrl.origin;
-  if (!origin || req.headers.get("origin") !== new URL(origin).origin ||
-      req.headers.get("content-type") !== "application/json" || req.headers.get("x-studio") !== "1")
+  if (
+    !origin ||
+    req.headers.get("origin") !== new URL(origin).origin ||
+    req.headers.get("content-type") !== "application/json" ||
+    req.headers.get("x-studio") !== "1"
+  )
     return reply({ error: "请在本站打开 Studio。" }, 403);
   if (Number(req.headers.get("content-length")) > 800000) return reply({ error: "请求过大。" }, 413);
   try {
@@ -30,7 +44,8 @@ export async function POST(req: NextRequest) {
     const cookie = req.cookies.get(sessionName)?.value;
     if (input?.action === "login" || input?.action === "setup" || input?.action === "password") {
       const password = z.string().min(1).max(128).parse(input.password);
-      if (input.action !== "login" && input.confirm !== password) throw new StudioError("两次输入的密码不一致。");
+      if (input.action !== "login" && input.confirm !== password)
+        throw new StudioError("两次输入的密码不一致。");
       let token;
       if (input.action === "setup") {
         token = await setupPassword(z.string().length(64).parse(input.setup), password);
@@ -52,22 +67,32 @@ export async function POST(req: NextRequest) {
     }
     if (!(await authorized(cookie))) return reply({ error: "请先登录。" }, 401);
     if (input.action === "read") {
-      return reply({ library: (await readLibrary()).data, model, enabled: process.env.STUDIO_AI_ENABLED === "1" });
+      return reply({ library: (await readLibrary()).data, model, enabled: enabled() });
     }
     if (input.action === "extract") return reply(await importSource(sourceUrl.parse(input.source)));
-    if (input.action === "generate" || input.action === "prompt") {
+    if (input.action === "review" || input.action === "generate" || input.action === "prompt") {
+      if (typeof input.text === "string" && input.text.length > 100000)
+        throw new StudioError("来源超出 10 万字符，请缩短后重试。");
       const { source, text } = writing.parse(input);
       if (input.action === "prompt") {
         const { data } = await readLibrary();
-        return reply({ prompt: writingInput(source, text, data.settings).map(m => m.content).join("\n\n") });
+        return reply({
+          prompt: writingInput(source, text, data.settings)
+            .map((m) => m.content)
+            .join("\n\n"),
+        });
       }
+      if (input.action === "review") return reply(await review(cookie!, source, text));
       if (input.consent !== "public-source-only") throw new StudioError("请先确认发送范围。");
-      return reply(await generate(source, text));
+      return reply(await generate(cookie!, source, text, z.uuid().parse(input.nonce)));
     }
     const command = mutation.parse(input);
-    const reserved = command.action === "publish" ? (await bundledPosts()).map(p => p.slug) : [];
+    const reserved =
+      command.action === "publish"
+        ? (await (await import("@/content/api")).bundledPosts()).map((p) => p.slug)
+        : [];
     const library = await save(z.number().int().nonnegative().parse(input.revision), command, reserved);
-    if (command.action === "publish") revalidateTag("published");
+
     return reply({ library });
   } catch (error) {
     if (error instanceof StudioError) return reply({ error: error.message }, 409);

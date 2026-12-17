@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { unstable_cache } from "next/cache";
+
 import { readLibrary } from "@/studio/storage";
 import { fallbackPosts, fallbackSiteSettings } from "./fallback";
 import { markdownPosts } from "./markdown";
@@ -8,11 +8,11 @@ import type { Post, PostSummary, Project, SiteSettings } from "./types";
 
 export const bundledPosts = cache(async () => [...await markdownPosts(), ...fallbackPosts]);
 
-const published = unstable_cache(async (): Promise<Post[]> => {
-  const { data } = await readLibrary();
+const published = cache(async (): Promise<Post[]> => {
+  const { data } = await readLibrary(true);
   return data.published.map(({ slug, title, excerpt, date, tags, content }) =>
     ({ slug, title, excerpt, date, tags, content }));
-}, ["published-v1"], { tags: ["published"], revalidate: 120 });
+});
 
 export const publicPosts = cache(async () => {
   const posts = [...await published(), ...await bundledPosts()];

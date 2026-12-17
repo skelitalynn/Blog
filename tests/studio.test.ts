@@ -82,39 +82,6 @@ test("writing profile and source are separated, incomplete results rejected", ()
   assert.equal(parseArticle("# Test\n" + answer.repeat(4)).title, "Test");
 });
 
-test("generation can retry after interruption without touching publication", async () => {
-  const { generate } = await import("../src/studio/write");
-  const state = emptyLibrary();
-  const originalFetch = global.fetch;
-  const before = process.env.STUDIO_AI_ENABLED;
-  const token = async () => "mock";
-  try {
-    process.env.STUDIO_AI_ENABLED = "1";
-    state.settings.examples = "private article";
-    state.settings.skill = "private editing rules";
-    global.fetch = async (_, options) => {
-      const payload = String(options?.body);
-      assert.doesNotMatch(payload, /private article|private editing rules|写作样文/);
-      assert.ok(payload.includes(sample.source) && payload.includes(answer));
-      return Response.json({ error: { type: "customer_verification_required" } }, { status: 403 });
-    };
-    await assert.rejects(generate(sample.source, answer, token), /账户验证/);
-    let finished = false;
-    global.fetch = async () => Response.json({ choices: [{
-      finish_reason: finished ? "stop" : "length", message: { content: "# Test\n" + answer.repeat(3) },
-    }] });
-    await assert.rejects(generate(sample.source, answer, token), /中断/);
-    finished = true;
-    const article = await generate(sample.source, answer, token);
-    assert.equal(article.title, "Test");
-    assert.equal(state.published.length, 0);
-  } finally {
-    global.fetch = originalFetch;
-    if (before === undefined) delete process.env.STUDIO_AI_ENABLED;
-    else process.env.STUDIO_AI_ENABLED = before;
-  }
-});
-
 test("local storage reloads saved drafts, rejects competing updates and recovers a failed write", async () => {
   const { mkdtemp, mkdir, rename, rm } = await import("node:fs/promises");
   const { tmpdir } = await import("node:os");

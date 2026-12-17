@@ -38,9 +38,23 @@ npm run dev
 
 在受信任的本项目 Codex 会话中，也可直接提供公开链接并要求写入私人草稿。仓库提供 [Codex 写作步骤](AGENTS.md) 和只支持读取写作资料、创建草稿的命令。工作区需有该项目的生产存储授权。只有作者可以在 Studio 确认发布。
 
-生产使用私有 Vercel Blob，限生产环境连接 `BLOB_READ_WRITE_TOKEN`。本地默认使用被 Git 忽略的 `.studio/library.json`。单作者版本使用一个 JSON 文件和条件写入，接近 3.5 MB 时需清理草稿或迁移。上线前请确认访问控制，切勿把私有存储接入不可信的预览部署。
+### 文章与备份
 
-可选的直接生成使用 Vercel AI Gateway 的部署身份。确认额度、模型和隐私范围后，设置 `STUDIO_AI_ENABLED=1` 与 `STUDIO_MODEL`，重新部署。核对并确认可公开后，网关仅接收链接和正文，可能产生模型费用。私人 Skill、风格和样文仅供当前项目的 Codex 会话使用。网关无权发布。
+在 Studio 的「已发布」中编辑文章，自动保存只更新私人修订。确认更新后原网址才会展示新版。撤回保留最新稿和原网址，删除会一起移除该文章的公开版与私人修订。选择目录后可重命名或删除空目录。正文支持粘贴、拖放静态 JPEG、PNG、WebP，单张不超过 3 MB 和 1600 万像素，服务器转为 WebP。撤回不会清除访客已经下载的副本。
+
+「导出备份」生成含私人资料的 ZIP，妥善保存在仓库外。包含旧文、仓库文章、公开版、私人稿、设置与托管图片，外链图片仅保留链接。使用 `npm run studio:storage -- verify /私有路径/backup.zip` 核对文件。解压后的 private/library.json 可在隔离目录作为旧版快照检查，勿将私人数据放入 public 或 content。
+
+生产仅使用私有 Vercel Blob 的 Production 变量 `BLOB_READ_WRITE_TOKEN`。本地使用被 Git 忽略的 .studio 目录。新版按文章分开保存，通过小索引的条件写入切换版本。生产操作先检查 Vercel 关联项目和 Git 版本，确保所有写入端已经升级。切勿给预览环境接入生产数据。
+
+- 受信任终端执行 `vercel env run --environment production -- npm run studio:storage -- status` 查看格式和冻结状态。本地演练用 `STUDIO_LOCAL=1 npm run studio:storage -- status`，不要连接生产存储。
+- 将 status 换成 `migrate /仓库外私有目录/新文件.zip` 即冻结写入，导出并校验，首次升级也会在同一私有存储的 backups 路径保留原库快照，切换后保持只读。失败时检查状态和校验结果，使用新路径重复执行。验证公开索引、旧链接、登录与私有隔离后，执行 `resume`。
+- 需要回退时先使用 `rollback /仓库外私有目录/另一新文件.zip`。旧版无法完整表达新版数据或容量不足时保持只读并修复。维护时使用 `clean /仓库外私有目录/新备份.zip` 在冻结并备份后回收超过七天且未引用的版本和图片。操作后检查并执行 `resume`。
+
+### DeepSeek
+
+在 Vercel Production 为 `DEEPSEEK_API_KEY` 设置敏感变量，设置 `STUDIO_AI_ENABLED=1` 后重新部署。可选 `DEEPSEEK_MODEL` 默认使用 `deepseek-flash`。密钥只在服务端使用，勿提交、粘贴到聊天或放在 NEXT_PUBLIC 变量中。关闭开关并重新部署可停用。
+
+在编辑器核对公开链接和正文后，单独确认发送给 DeepSeek，可能产生费用。每次生成均需确认，十分钟后或修改内容后重新核对。候选稿可放弃或另存私人草稿，不自动发布。个人风格、Skill 与样文仅供本项目 Codex 使用。参考 [DeepSeek 对话接口](https://api-docs.deepseek.com/zh-cn/api/create-chat-completion)。
 
 ## 随仓库发布 Markdown
 

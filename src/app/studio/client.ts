@@ -2,7 +2,7 @@ import type { Library } from "@/studio/model";
 
 export type Result = {
   library: Library; enabled: boolean; model: string;
-  title: string; body: string; text: string; kind: string; prompt: string;
+  nonce: string; source: string; title: string; body: string; text: string; kind: string; prompt: string;
 };
 
 export async function send(payload: object): Promise<Result> {

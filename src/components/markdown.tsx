@@ -47,7 +47,11 @@ export function Markdown({ body }: { body: string }) {
       components={{
         pre: CodeBlock,
         table: ({ children }) => <div className="overflow-auto"><table>{children}</table></div>,
-        img: ({ alt, src }) => <a href={src} target="_blank" rel="noreferrer">{alt || "Image"} ↗</a>,
+        // Private images must bypass shared optimization caches and carry the Studio cookie.
+        img: ({ alt, src }) => /^\/api\/studio\/images\/[a-f0-9-]{36}$/.test(src ?? "")
+          // eslint-disable-next-line @next/next/no-img-element
+          ? <img src={src} alt={alt ?? ""} loading="lazy" className="my-5 max-w-full rounded-lg" />
+          : <a href={src} target="_blank" rel="noreferrer">{alt || "Image"} ↗</a>,
         a: ({ href, children }) => <a href={href} target={href?.startsWith("#") ? undefined : "_blank"} rel="noreferrer">{children}</a>,
       }}>{body}</ReactMarkdown>
   </div>;

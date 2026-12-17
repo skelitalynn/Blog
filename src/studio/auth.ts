@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { StudioError } from "./model";
-import { privateFile } from "./storage";
+import { privateFile } from "./files";
 
 export const sessionName = "studio-session";
 export const lifetime = 8 * 3600;
