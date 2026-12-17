@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { authorized, sessionName, login, lifetime, setupPassword } from "@/studio/auth";
 import { mutation, sourceUrl, StudioError } from "@/studio/model";
+import { syncStatus, syncNote } from "@/studio/sync";
 import { save, readLibrary } from "@/studio/storage";
 import { importSource } from "@/studio/fetch";
 import { generate, enabled, model, review, writingInput } from "@/studio/write";
@@ -66,8 +67,14 @@ export async function POST(req: NextRequest) {
       return res;
     }
     if (!(await authorized(cookie))) return reply({ error: "请先登录。" }, 401);
+    if (input.action === "syncNote") return reply({ sync: await syncNote() });
     if (input.action === "read") {
-      return reply({ library: (await readLibrary()).data, model, enabled: enabled() });
+      return reply({
+        library: (await readLibrary()).data,
+        model,
+        enabled: enabled(),
+        sync: await syncStatus(),
+      });
     }
     if (input.action === "extract") return reply(await importSource(sourceUrl.parse(input.source)));
     if (input.action === "review" || input.action === "generate" || input.action === "prompt") {
@@ -91,9 +98,14 @@ export async function POST(req: NextRequest) {
       command.action === "publish"
         ? (await (await import("@/content/api")).bundledPosts()).map((p) => p.slug)
         : [];
+    const mirror =
+      command.action === "publish" ||
+      command.action === "withdraw" ||
+      (command.action === "delete" &&
+        (await readLibrary(true)).data.published.some((p) => p.id === command.id));
     const library = await save(z.number().int().nonnegative().parse(input.revision), command, reserved);
 
-    return reply({ library });
+    return reply({ library, sync: mirror ? await syncNote() : undefined });
   } catch (error) {
     if (error instanceof StudioError) return reply({ error: error.message }, 409);
     if (error instanceof z.ZodError || error instanceof SyntaxError)

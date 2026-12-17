@@ -101,3 +101,4 @@ main.shell:has(.studio) { padding-block: 1.5rem 4rem; }
   .studio .choices { gap:1rem; }
   .studio .record .article-link { font-size:1rem; }
 }
+.studio .sync-line { margin-bottom:1rem; font-size:.85rem; }

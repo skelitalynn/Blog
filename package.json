@@ -10,7 +10,9 @@
     "test": "tsx --test tests/*.test.ts",
     "studio:draft": "tsx scripts/studio-draft.ts",
     "studio:setup": "tsx scripts/studio-setup.ts",
-    "studio:storage": "tsx scripts/storage.ts"
+    "studio:storage": "tsx scripts/storage.ts",
+    "studio:sync": "tsx scripts/sync-note.ts",
+    "postbuild": "tsx scripts/sync-production.ts"
   },
   "dependencies": {
     "@vercel/blob": "^2.9.0",

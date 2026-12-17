@@ -117,3 +117,14 @@ node scripts/check-site.mjs https://skelita.com
 本项目自有代码和配套技术文档采用 [MIT 许可证](LICENSE)。复用时请保留版权和许可声明。
 
 个人文章、个人介绍、头像及其他个人素材不在上述授权范围内，未经许可请勿转载或复用。第三方资源和工具遵循各自的许可证。
+
+## Studio 工作台与 GitHub 同步
+
+从导航的 Write 进入 Studio。侧栏支持拖动文章到文件夹，手机可在「···」里移动。新建文章可选空白或从链接写作。编辑时可选中文字排版，Ctrl 或 ⌘ 搭配 B、I、K、S 分别对应加粗、斜体、链接和保存。桌面支持分屏，手机可切换预览。点发布或更新后选择目录、网址和标签，最后单独确认。
+
+Studio 发布、确认更新、撤回或删除公开文章后，服务端将公开内容同步至 `skelitalynn/note` 的 `master` 分支。每次对照完整的公开文章集合，包含旧文和仓库 Markdown。草稿和设置操作不触发同步。手动重试入口在「设置 → GitHub → 同步」。主分支的 Vercel 生产构建成功后也会尝试同步，覆盖随代码维护的文章。预览环境不推送。
+
+- 每篇文章对应 `blog/<slug>.md`。只写公开标题、日期、标签、站内网址和正文。托管图片使用 `blog/assets/` 下的相对路径，外链保持原样。
+- `blog/.skelita.json` 记录受管理文件的 Git 对象 ID，请勿手改。仅移除清单内已下线的文章和没有公开引用的图片。Git 历史仍保留旧版。仓库内手动编辑过的受管文件可能导致冲突，先保存修改并还原受管版本，再重试。仓库内容不会反向发布。
+- 在 GitHub 创建仅限 `skelitalynn/note` 的细粒度令牌，授予 Contents 读写权限。将它作为 Vercel 项目 blog 的 Production 敏感变量 `STUDIO_NOTE_TOKEN`，重新部署，再到 Studio 设置中同步。不要写入源码或 NEXT_PUBLIC 变量。未配置、权限不足或同步失败均不影响站内发布。
+- 维护者可在已经核对项目与账号的受信任工作区运行 `vercel env run --environment production -- npm run studio:sync`。该命令通过本地 gh 会话提交，适用于初始化或补同步。CLI 和线上服务分别授权。

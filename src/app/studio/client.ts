@@ -1,13 +1,24 @@
 import type { Library } from "@/studio/model";
 
+export type SyncState = "disabled" | "pending" | "failed" | "synced" | "conflict";
 export type Result = {
-  library: Library; enabled: boolean; model: string;
-  nonce: string; source: string; title: string; body: string; text: string; kind: string; prompt: string;
+  sync: SyncState;
+  library: Library;
+  enabled: boolean;
+  model: string;
+  nonce: string;
+  source: string;
+  title: string;
+  body: string;
+  text: string;
+  kind: string;
+  prompt: string;
 };
 
 export async function send(payload: object): Promise<Result> {
   const response = await fetch("/api/studio", {
-    method: "POST", credentials: "same-origin",
+    method: "POST",
+    credentials: "same-origin",
     headers: { "Content-Type": "application/json", "X-Studio": "1" },
     body: JSON.stringify(payload),
   });

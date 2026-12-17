@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Draft, Library, Mutation } from "@/studio/model";
 import { editable } from "@/studio/model";
-import { send } from "./client";
+import { send, type SyncState } from "./client";
 import { PasswordForm } from "./password";
 import Editor from "./editor";
 
@@ -11,6 +11,8 @@ const tabs = ["草稿", "已发布", "设置"] as const;
 type Tab = (typeof tabs)[number];
 
 export default function Studio() {
+  const [sync, setSync] = useState<SyncState>("disabled");
+  const [syncEvent, setSyncEvent] = useState("");
   const [drawer, setDrawer] = useState(false);
   const [creating, setCreating] = useState(false);
   const [fromUrl, setFromUrl] = useState(false);
@@ -30,6 +32,7 @@ export default function Studio() {
   const load = useCallback(async () => {
     const info = await send({ action: "read" });
     setLibrary(info.library);
+    setSync(info.sync);
     setModel(info.enabled ? info.model : "");
   }, []);
 
@@ -62,8 +65,14 @@ export default function Studio() {
   }
 
   async function update(command: Mutation, revision = library?.revision) {
-    const { library: next } = await send({ ...command, revision });
+    const { library: next, sync: state } = await send({ ...command, revision });
     setLibrary(next);
+    if (state) {
+      setSync(state);
+      setSyncEvent(
+        command.action === "publish" ? "已发布" : command.action === "withdraw" ? "已撤回" : "已删除",
+      );
+    }
     return next;
   }
 
@@ -266,6 +275,45 @@ export default function Studio() {
           </div>
         )}
         <p role="status">{notice}</p>
+        {(tab === "设置" || syncEvent || sync === "conflict" || sync === "failed") && (
+          <div className="bar sync-line" role="status">
+            <span>
+              {syncEvent && syncEvent + " · "}
+              <a href="https://github.com/skelitalynn/note/tree/master/blog" target="_blank" rel="noreferrer">
+                GitHub ↗
+              </a>
+              　
+              {
+                {
+                  disabled: "待配置",
+                  pending: "待同步",
+                  synced: "已同步",
+                  failed: "同步失败",
+                  conflict: "仓库文件有手动修改",
+                }[sync]
+              }
+            </span>
+            {sync !== "disabled" && (
+              <button
+                className="quiet"
+                disabled={busy}
+                onClick={() =>
+                  run(async () => {
+                    setSync((await send({ action: "syncNote" })).sync);
+                    setSyncEvent("");
+                  })
+                }
+              >
+                {busy ? "同步中…" : "同步"}
+              </button>
+            )}
+            {syncEvent && (
+              <button aria-label="关闭同步提示" className="quiet push" onClick={() => setSyncEvent("")}>
+                ×
+              </button>
+            )}
+          </div>
+        )}
         {tab === "设置" ? (
           <>
             <div className="bar choices">

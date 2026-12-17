@@ -82,11 +82,11 @@ async function pack(data: Library, previous?: Index): Promise<Index> {
   };
 }
 export async function readLibrary(publicOnly = false) {
-  const { data } = await root.read();
-  if (indexed(data)) return { data: await expand(data, publicOnly) };
+  const { data, etag } = await root.read();
+  if (indexed(data)) return { data: await expand(data, publicOnly), exists: !!etag };
   const library = { ...data };
   delete library.frozen;
-  return { data: library };
+  return { data: library, exists: !!etag };
 }
 export async function publicImage(id: string) {
   const { data } = await root.read();
