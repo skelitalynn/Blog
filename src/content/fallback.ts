@@ -57,8 +57,4 @@ export const fallbackSiteSettings: SiteSettings = {
   title: siteConfig.title,
   description: siteConfig.description,
   aboutIntro: "AI agents · Web3 · Full-stack development",
-  aboutParagraphs: [
-    "Hi, I’m Skelita Lynn. I also go by 0xApple. I study at South China University of Technology.",
-    "I build AI agents and Web3 applications. This is where I share my open-source projects and write about what I learn along the way.",
-  ],
 };

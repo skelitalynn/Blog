@@ -13,11 +13,5 @@ export default async function BlogPage() {
     [p.title, p.excerpt, ...p.tags, ...[p.content].flat()].join(" ").toLowerCase(),
   ]));
 
-  return (
-    <div className="pb-10 pt-5">
-      <h1 className="mb-4 text-[32px] tracking-[-0.02em]">Posts</h1>
-
-      <BlogList posts={posts} index={index} />
-    </div>
-  );
+  return <BlogList posts={posts} index={index} />;
 }

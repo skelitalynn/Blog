@@ -6,12 +6,12 @@
   color-scheme: light;
   --font-sans: Arial, Helvetica, sans-serif;
   --font-serif: Georgia, "Times New Roman", serif;
-  --canvas: 0 0% 100%;
-  --text: 0 0% 10%;
-  --muted: 0 0% 42%;
-  --line: 0 0% 91%;
+  --canvas: 42 33% 98%;
+  --text: 35 9% 14%;
+  --muted: 35 4% 39%;
+  --line: 42 12% 86%;
   --panel: 0 0% 100%;
-  --accent: 0 0% 10%;
+  --accent: 6 68% 39%;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -22,7 +22,7 @@
     --muted: 0 0% 65%;
     --line: 0 0% 16%;
     --panel: 0 0% 10%;
-    --accent: 0 0% 95%;
+    --accent: 8 90% 74%;
   }
 }
 
@@ -64,4 +64,62 @@ body {
   .hljs-keyword,.hljs-literal,.hljs-number { color: #f6a8d9; }
   .hljs-string,.hljs-attr { color: #8fd9b7; }
   .hljs-title,.hljs-built_in,.hljs-name { color: #87bbff; }
+}
+
+.shell { width: 100%; max-width: 706px; margin-inline: auto; padding-inline: 24px; }
+main.shell { padding-block: clamp(2rem, 7vw, 4.2rem) 5rem; }
+.shell :is(a,button) { transition: color .15s; }
+.shell :is(a,button):focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: 4px; }
+.masthead, .masthead nav, .masthead a, .identity, .profile footer, .inline-projects, .search-toggle, .filters-row {
+  display: flex; align-items: center;
+}
+.masthead { padding-top: 1.65rem; justify-content: space-between; }
+.wordmark { font-weight: 700; letter-spacing: -.045em; font-size: 1.12rem; }
+.masthead nav { gap: clamp(.75rem, 3vw, 1.5rem); font-size: .92rem; color: hsl(var(--muted)); }
+.masthead a { min-height: 44px; }
+.masthead a[aria-current] { color: hsl(var(--text)); text-decoration: underline; text-decoration-color: hsl(var(--accent)); text-underline-offset: 7px; }
+.masthead .write-link { gap: .32rem; font-size: .9rem; color: hsl(var(--accent)); font-weight: 500; }
+.page-title, .profile h2, .archive-year h2 { font-family: var(--font-serif); letter-spacing: -.035em; line-height: 1.13; }
+.page-title { font-size: clamp(2.2rem,5vw,2.9rem); text-wrap: balance; overflow-wrap: anywhere; }
+.identity { gap: 1.25rem; }
+.identity img { width: 68px; height: 68px; object-fit: cover; border-radius: 50%; }
+.identity p { margin-top: .4rem; font-size: .95rem; color: hsl(var(--muted)); }
+.profile section { margin-top: 3rem; }
+.profile h2, .archive-year h2 { margin-bottom: .75rem; font-size: 1.7rem; }
+.inline-projects, .profile footer, .filters-row { flex-wrap: wrap; column-gap: 1.55rem; }
+.inline-projects a, .profile footer a, .filters-row button { display: inline-flex; align-items: center; gap: .32rem; min-height: 40px; }
+.inline-projects span, .project-list span { color: hsl(var(--accent)); }
+.inline-projects span { font-size: .85rem; }
+.profile footer { margin-top: 3.5rem; border-top: 1px solid hsl(var(--line)); padding-top: .75rem; }
+.profile footer, .filters-row, .search-toggle { font-size: .9rem; color: hsl(var(--muted)); }
+.filters-row { margin-top: .5rem; column-gap: 1rem; }
+.filters-row button[aria-pressed=true] { color: hsl(var(--accent)); text-decoration: underline; text-underline-offset: 5px; }
+.search-toggle { gap: .45rem; min-height: 44px; }
+.archive-year { margin-top: 2.5rem; }
+.project-list { margin-top: 1.7rem; }
+.post-row, .project-list a { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; border-top: 1px solid hsl(var(--line)); }
+.project-list a { padding: 1.2rem 0; font-size: 1.24rem; letter-spacing: -.025em; }
+.post-row { padding: .9rem 0; font-size: 1.06rem; line-height: 1.45; overflow-wrap: anywhere; }
+.post-row time { flex: none; color: hsl(var(--muted)); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.reading { font-size: 1.09rem; line-height: 1.85; overflow-wrap: anywhere; }
+.reading .prose-blog { line-height: inherit; }
+.reading .prose-blog a { text-decoration-color: hsl(var(--accent)); }
+.shell a:hover, .search-toggle:hover, .filters-row button:hover { color: hsl(var(--accent)); }
+@media (max-width: 540px) {
+  .shell { padding-inline: 18px; }
+  .masthead { padding-top: .8rem; }
+  .masthead nav, .masthead .write-link { font-size: .84rem; }
+  .identity { gap: .9rem; }
+  .identity img { width: 56px; height: 56px; }
+  .identity p { font-size: .86rem; }
+  .profile section, .profile footer { margin-top: 2.3rem; }
+  .inline-projects { column-gap: 1.1rem; }
+  .post-row { font-size: 1rem; gap: .75rem; }
+  .post-row time { font-size: .78rem; }
+  .reading { font-size: 1.04rem; }
+}
+@media (max-width: 365px) {
+  .masthead nav { gap: .6rem; }
+  .write-link svg { display: none; }
+  .wordmark { font-size: 1rem; }
 }

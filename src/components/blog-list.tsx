@@ -1,79 +1,71 @@
 "use client";
 
-import Link from "next/link";
-import { useMemo, useState } from "react";
-
+import { useEffect, useRef, useState } from "react";
 import type { PostSummary } from "@/content/types";
+import { PostRow } from "./post-row";
 
 type BlogListProps = {
   posts: readonly PostSummary[];
   index: Record<string, string>;
 };
 
-const ALL_TAG = "All";
-
 export function BlogList({ posts, index }: BlogListProps) {
   const [query, setQuery] = useState("");
-  const [activeTag, setActiveTag] = useState(ALL_TAG);
+  const [tag, setTag] = useState("");
+  const [open, setOpen] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
 
-  const tags = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const post of posts) {
-      for (const tag of post.tags) {
-        map.set(tag, (map.get(tag) ?? 0) + 1);
+  function close() {
+    setQuery("");
+    setTag("");
+    setOpen(false);
+    toggle.current?.focus();
+  }
+
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setOpen(true);
+        input.current?.focus();
       }
+      if (open && e.key === "Escape") close();
     }
-    const sorted = [...map.entries()]
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-      .map(([name, count]) => ({ name, count }));
-    return [{ name: ALL_TAG, count: posts.length }, ...sorted];
-  }, [posts]);
+    window.addEventListener("keydown", shortcut);
+    if (open) input.current?.focus();
+    return () => window.removeEventListener("keydown", shortcut);
+  }, [open]);
 
-  const filteredPosts = useMemo(() => {
-    const term = query.trim().toLowerCase();
-    return posts.filter(post => (activeTag === ALL_TAG || post.tags.includes(activeTag))
-      && (!term || index[post.slug].includes(term)));
-  }, [activeTag, posts, query, index]);
+  const tags = Array.from(new Set(posts.flatMap(post => post.tags)));
+  const term = query.trim().toLowerCase();
+  const matches = posts.filter(p => (!tag || p.tags.includes(tag)) && (!term || index[p.slug].includes(term)));
+  const years = Array.from(new Set(matches.map(p => p.date.slice(0, 4))));
 
-  return (
-    <>
-      <input type="search" aria-label="Search articles" placeholder="Search articles…"
-        value={query} onChange={event => setQuery(event.target.value)}
-        className="mb-5 w-full rounded-lg border bg-transparent px-3 py-2 text-sm" />
-      <div className="mb-4 mt-[-4px] flex flex-wrap gap-2">
-        {tags.map((tag) => (
-          <button
-            key={tag.name}
-            type="button"
-            aria-pressed={activeTag === tag.name}
-            onClick={() => setActiveTag(tag.name)}
-            className={`rounded-full border px-2.5 py-1 text-[13px] ${
-              activeTag === tag.name
-                ? "border-text bg-text text-canvas"
-                : "border-line bg-transparent text-muted"
-            }`}
-          >
-            {tag.name} ({tag.count})
-          </button>
-        ))}
+  return <>
+    <div className="flex items-center justify-between">
+      <h1 className="page-title">Posts</h1>
+      <button className="search-toggle" ref={toggle} aria-expanded={open} aria-controls="search"
+        onClick={() => open ? close() : setOpen(true)}>
+        <svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.8" aria-hidden="true">
+          <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+        </svg>
+        {open ? "Close" : "Search"}
+      </button>
+    </div>
+    <div id="search" hidden={!open} className="mt-5">
+      <input ref={input} type="search" aria-label="Search articles" placeholder="Search…" value={query}
+        onChange={e => setQuery(e.target.value)} className="w-full border-b bg-transparent py-2" />
+      <div className="filters-row">
+        {["", ...tags].map(t => <button key={t} aria-pressed={t === tag}
+          onClick={() => setTag(t)}>{t || "All"}</button>)}
       </div>
-
-      <section>
-        {!filteredPosts.length && <p role="status" className="text-muted">No matching articles.</p>}
-        {filteredPosts.map((post) => (
-          <article key={post.slug} className="mb-3 rounded-[14px] border border-line p-[14px]">
-            <h2 className="mb-1 text-[22px] tracking-[-0.015em]">
-              <Link href={`/blog/${post.slug}`} className="hover:underline">
-                {post.title}
-              </Link>
-            </h2>
-            <div className="mb-2 text-[13px] text-muted">
-              {post.date} · {post.tags.join(" · ")}
-            </div>
-            <p className="m-0 text-muted">{post.excerpt}</p>
-          </article>
-        ))}
-      </section>
-    </>
-  );
+    </div>
+    {!matches.length && <p role="status" className="mt-8 text-muted">No matches</p>}
+    {years.map(year => <section className="archive-year" key={year}>
+      <h2>{year}</h2>
+      <ul>{matches.filter(p => p.date.startsWith(year)).map(post =>
+        <PostRow key={post.slug} post={post} shortDate />)}</ul>
+    </section>)}
+  </>;
 }

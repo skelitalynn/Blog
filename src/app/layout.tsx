@@ -25,8 +25,7 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <SiteHeader />
-        <main className="mx-auto min-h-[calc(100dvh-6rem)] w-full max-w-[760px] px-[22px] py-[18px]">
-          <div className="border-t border-line" />
+        <main className="shell">
           {children}
         </main>
       </body>

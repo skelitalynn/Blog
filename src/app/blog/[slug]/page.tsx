@@ -36,9 +36,9 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
   const next = index < allPosts.length - 1 ? allPosts[index + 1] : null;
 
   return (
-    <article className="pb-10 pt-5">
-      <header className="mb-6">
-        <h1 className="mb-2 text-[42px] leading-[1.1] tracking-[-0.03em]">{post.title}</h1>
+    <article className="reading">
+      <header className="mb-9">
+        <h1 className="page-title mb-4">{post.title}</h1>
         <p className="text-sm text-muted">{post.date}</p>
       </header>
 
@@ -48,36 +48,36 @@ export default async function BlogArticlePage({ params }: BlogArticlePageProps) 
         {post.tags.map((tag) => (
           <span
             key={tag}
-            className="rounded-full border border-line px-2.5 py-1 text-[13px] text-muted"
+            className="text-sm text-muted"
           >
-            {tag}
+            #{tag}
           </span>
         ))}
       </div>
 
-      <div className="mt-6 flex flex-wrap justify-between gap-3 border-t border-line pt-3 text-muted">
+      <div className="mt-6 text-sm flex flex-wrap justify-between gap-3 border-t border-line pt-3 text-muted">
         {prev ? (
           <Link href={`/blog/${prev.slug}`} className="hover:text-text">
-            Prev: {prev.title}
+            ← {prev.title}
           </Link>
         ) : (
           <Link href="/blog" className="hover:text-text">
-            Back to Posts
+            Posts
           </Link>
         )}
 
         {next ? (
           <Link href={`/blog/${next.slug}`} className="hover:text-text">
-            Next: {next.title}
+            {next.title} →
           </Link>
         ) : (
           <Link href="/blog" className="hover:text-text">
-            Back to Posts
+            Posts
           </Link>
         )}
       </div>
       {related.length > 0 && <aside className="mt-9 space-y-2">
-        <h2 className="font-semibold">Related writing</h2>
+        <h2 className="font-semibold">Related</h2>
         {related.map(({ item }) => <Link className="block hover:underline" key={item.slug}
           href={`/blog/${item.slug}`}>{item.title}</Link>)}
       </aside>}
