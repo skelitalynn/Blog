@@ -17,6 +17,7 @@ export default function Studio() {
   const router = useRouter();
   const [sync, setSync] = useState<SyncState>("disabled");
   const [syncEvent, setSyncEvent] = useState("");
+  const [folderMenu, setFolderMenu] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [creating, setCreating] = useState(false);
   const [fromUrl, setFromUrl] = useState(false);
@@ -131,6 +132,7 @@ export default function Studio() {
     setFilter(folder);
     setQuery("");
     setDrawer(false);
+    setFolderMenu(false);
     setMenu("");
     setNotice("");
     setCreating(false);
@@ -165,11 +167,12 @@ export default function Studio() {
           setMenu("");
           setCreating(false);
           setDrawer(false);
+          setFolderMenu(false);
         }
       }}
     >
       <button className="directory" aria-expanded={drawer} onClick={() => setDrawer(!drawer)}>
-        ☰　{filter || tab}
+        <span aria-hidden="true">☰</span> {drawer ? "收起目录" : "目录"}
       </button>
       <aside className={drawer ? "rail expanded" : "rail"}>
         <h1>Studio</h1>
@@ -181,6 +184,24 @@ export default function Studio() {
               aria-pressed={tab === name && !filter}
               onClick={() => select(name)}
             >
+              <svg
+                aria-hidden="true"
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.65"
+                strokeLinejoin="round"
+              >
+                <path
+                  d={
+                    i
+                      ? "M3 5h18v15H3zM3 10h18M8 2v6m8-6v6M7 15h5"
+                      : "M5 3h10l4 4v14H5zM14 3v6h5M8 13h8M8 17h6"
+                  }
+                />
+              </svg>
               {name}
               <span>{i ? library.published.length : library.drafts.length}</span>
             </button>
@@ -221,11 +242,36 @@ export default function Studio() {
                 move(e.dataTransfer.getData("application/x-studio-id"), f);
               }}
             >
+              <svg
+                aria-hidden="true"
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.65"
+                strokeLinejoin="round"
+              >
+                <path d="M2 5h8l2 3h10v12H2z" />
+              </svg>
               {f}
             </button>
           ))}
         </nav>
         <button className="gear" aria-pressed={tab === "设置"} onClick={() => select("设置")}>
+          <svg
+            aria-hidden="true"
+            width="17"
+            height="17"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.65"
+          >
+            <path d="M3 7h4m6 0h8M3 17h8m6 0h4" />
+            <circle cx="10" cy="7" r="3" />
+            <circle cx="14" cy="17" r="3" />
+          </svg>
           设置
         </button>
       </aside>
@@ -233,40 +279,42 @@ export default function Studio() {
         <div className="bar heading">
           <h2>{filter || tab}</h2>
           {filter && (
-            <details>
-              <summary aria-label="管理文件夹">···</summary>
-              <div className="bar">
-                <button
-                  disabled={busy}
-                  onClick={() => {
-                    const name = prompt("文件夹新名称", filter)?.trim();
-                    if (name)
-                      run(async () => {
-                        await update({ action: "rename", folder: filter, name });
-                        select(tab, name);
-                      });
-                  }}
-                >
-                  重命名
-                </button>
-                <button
-                  disabled={busy}
-                  onClick={() => {
-                    if (confirm("删除空文件夹「" + filter + "」？"))
-                      run(async () => {
-                        await update({ action: "removeFolder", folder: filter });
-                        select(tab);
-                      });
-                  }}
-                >
-                  删除文件夹
-                </button>
-              </div>
-            </details>
+            <button
+              className="quiet folder-menu"
+              aria-label="管理文件夹"
+              aria-expanded={folderMenu}
+              onClick={() => setFolderMenu(!folderMenu)}
+            >
+              ···
+            </button>
+          )}
+          {tab !== "设置" && (
+            <div className="search-box">
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+              >
+                <circle cx="10" cy="10" r="7" />
+                <path d="m15 15 6 6" />
+              </svg>
+              <input
+                className="find"
+                aria-label="搜索文章"
+                placeholder="搜索文章"
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </div>
           )}
           {tab !== "设置" && (
             <button
-              className="primary push"
+              className="primary new-post"
               disabled={busy}
               aria-expanded={creating}
               onClick={() => setCreating(!creating)}
@@ -275,10 +323,39 @@ export default function Studio() {
             </button>
           )}
         </div>
+        {filter && folderMenu && (
+          <div className="bar folder-actions">
+            <button
+              disabled={busy}
+              onClick={() => {
+                const name = prompt("文件夹新名称", filter)?.trim();
+                if (name)
+                  run(async () => {
+                    await update({ action: "rename", folder: filter, name });
+                    select(tab, name);
+                  });
+              }}
+            >
+              重命名
+            </button>
+            <button
+              disabled={busy}
+              onClick={() => {
+                if (confirm("删除空文件夹「" + filter + "」？"))
+                  run(async () => {
+                    await update({ action: "removeFolder", folder: filter });
+                    select(tab);
+                  });
+              }}
+            >
+              删除文件夹
+            </button>
+          </div>
+        )}
         {creating && (
           <div className="bar choices">
-            <button onClick={() => create(false)}>✎　空白文章</button>
-            <button onClick={() => create(true)}>↗　从链接写作</button>
+            <button onClick={() => create(false)}>空白文章</button>
+            <button onClick={() => create(true)}>从链接写作</button>
           </div>
         )}
         <p role="status">{notice}</p>
@@ -289,7 +366,7 @@ export default function Studio() {
               <a href="https://github.com/skelitalynn/note/tree/master/blog" target="_blank" rel="noreferrer">
                 GitHub ↗
               </a>
-              　
+               {" · "}
               {
                 {
                   permission: "请检查 note 仓库的读写授权",
@@ -314,7 +391,7 @@ export default function Studio() {
                   })
                 }
               >
-                {busy ? "同步中…" : "同步"}
+                {busy ? "同步中…" : sync === "synced" ? "重新同步" : "同步"}
               </button>
             )}
             {syncEvent && (
@@ -326,7 +403,7 @@ export default function Studio() {
         )}
         {tab === "设置" ? (
           <>
-            <div className="bar choices">
+            <div className="bar account">
               <a
                 download
                 href="/api/studio/backup"
@@ -336,7 +413,9 @@ export default function Studio() {
               >
                 导出备份
               </a>
-              <button className="quiet" onClick={() => setGuestbook(true)}>留言管理</button>
+              <button className="quiet" onClick={() => setGuestbook(true)}>
+                留言管理
+              </button>
               {guestbook && <Guestbook admin close={() => setGuestbook(false)} />}
               <button className="quiet" onClick={() => setChangePassword(!changePassword)}>
                 {changePassword ? "收起" : "修改密码"}
@@ -354,9 +433,9 @@ export default function Studio() {
               </button>
             </div>
             {changePassword && <PasswordForm change done={async () => {}} />}
-            <h3>Codex · 写作偏好</h3>
+            <h3>写作偏好</h3>
             <form
-              className="settings"
+              className="settings preferences"
               onSubmit={(event) => {
                 event.preventDefault();
                 const fields = new FormData(event.currentTarget);
@@ -372,17 +451,17 @@ export default function Studio() {
             >
               <label>
                 个人风格
-                <textarea name="style" rows={4} maxLength={5000} defaultValue={library.settings.style} />
+                <textarea name="style" rows={3} maxLength={5000} defaultValue={library.settings.style} />
               </label>
               <label>
                 Writing Skill
-                <textarea name="skill" rows={10} maxLength={18000} defaultValue={library.settings.skill} />
+                <textarea name="skill" rows={6} maxLength={18000} defaultValue={library.settings.skill} />
               </label>
               <label>
                 参考文章
                 <textarea
                   name="examples"
-                  rows={10}
+                  rows={6}
                   maxLength={24000}
                   defaultValue={library.settings.examples}
                 />
@@ -390,12 +469,12 @@ export default function Studio() {
               <button className="primary" disabled={busy}>
                 保存设置
               </button>
-            </form>{" "}
+            </form>
           </>
         ) : (
           <>
             {filter && (
-              <div className="bar">
+              <div className="bar folder-tabs">
                 {tabs.slice(0, 2).map((t) => (
                   <button aria-pressed={tab === t} key={t} onClick={() => select(t, filter)}>
                     {t}
@@ -403,14 +482,6 @@ export default function Studio() {
                 ))}
               </div>
             )}
-            <input
-              className="find"
-              aria-label="搜索文章"
-              placeholder="搜索"
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
             {!items.length && <p className="my-10 text-muted">{query ? "无匹配结果" : "暂无文章"}</p>}
             {items.map((item) => {
               const live = library.published.find((p) => p.id === item.id);
@@ -422,7 +493,7 @@ export default function Studio() {
                   draggable={!busy}
                   onDragStart={(e) => e.dataTransfer.setData("application/x-studio-id", item.id)}
                 >
-                  <div className="bar">
+                  <div className="record-line">
                     <button
                       disabled={busy}
                       className="article-link"

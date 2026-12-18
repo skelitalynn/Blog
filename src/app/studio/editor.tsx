@@ -230,27 +230,35 @@ export default function Editor({ fromUrl, initial, library, model, update, close
           <button className="quiet manual" disabled={saving} onClick={() => void persist()}>
             {failed ? "重试保存" : "保存草稿"}
           </button>
-          {mode === "write" && !sourceMode && (
-            <button type="button" className="quiet insert-block" aria-label="插入" title="插入 (/)"
-              aria-haspopup="listbox" onClick={() => openInsert.current?.()}>
-              ＋<span> 插入</span>
+          <div className="edit-modes">
+            {mode === "write" && !sourceMode && (
+              <button
+                type="button"
+                className="quiet insert-block"
+                aria-label="插入"
+                title="插入 (/)"
+                aria-haspopup="listbox"
+                onClick={() => openInsert.current?.()}
+              >
+                ＋<span> 插入</span>
+              </button>
+            )}
+            {mode !== "preview" && (
+              <button className="quiet" aria-pressed={sourceMode} onClick={() => setSourceMode(!sourceMode)}>
+                源码
+              </button>
+            )}
+            <button className="quiet" onClick={() => setMode(mode === "preview" ? "write" : "preview")}>
+              {mode === "preview" ? "编辑" : "预览"}
             </button>
-          )}
-          {mode !== "preview" && (
-            <button className="quiet" aria-pressed={sourceMode} onClick={() => setSourceMode(!sourceMode)}>
-              源码
-            </button>
-          )}
-          <button className="quiet" onClick={() => setMode(mode === "preview" ? "write" : "preview")}>
-            {mode === "preview" ? "编辑" : "预览"}
-          </button>
+          </div>
           <button className="primary" aria-expanded={publish} onClick={() => setPublish(!publish)}>
             {publish ? "收起" : live ? "更新" : "发布"}
           </button>
         </div>
         {publish && (
           <section className="publishing">
-            <div className="bar">
+            <div className="bar destination">
               <select
                 aria-label="目标文件夹"
                 value={draft.folder}
@@ -341,7 +349,7 @@ export default function Editor({ fromUrl, initial, library, model, update, close
         {failed && <p role="alert">{failed}</p>}
         <details className="source" open={fromUrl}>
           <summary>从链接写作{draft.source && " · 已关联来源"}</summary>
-          <div className="bar">
+          <div className="bar source-url">
             <input
               type="url"
               aria-label="来源链接"
@@ -453,14 +461,20 @@ export default function Editor({ fromUrl, initial, library, model, update, close
             {uploadError} <button onClick={() => setUploadError("")}>移除失败项</button>
           </p>
         )}
-        <input
-          className="title"
-          placeholder="标题"
-          aria-label="文章标题"
-          maxLength={160}
-          value={draft.title}
-          onChange={(e) => patch({ title: e.target.value })}
-        />
+        <div className="title-wrap" data-title={draft.title}>
+          <textarea
+            rows={1}
+            className="title"
+            placeholder="标题"
+            aria-label="文章标题"
+            maxLength={160}
+            value={draft.title}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.nativeEvent.isComposing) e.preventDefault();
+            }}
+            onChange={(e) => patch({ title: e.target.value.replace(/[\r\n]+/g, " ") })}
+          />
+        </div>
         <div className={"panes " + mode}>
           <LiveEditor
             openInsert={openInsert}

@@ -1,14 +1,15 @@
 .md-editor { min-width:0; font-size:1.07rem; }
 .md-editor .cm-editor { min-height:58vh; outline:none; }
-.md-editor .cm-scroller { font:inherit; line-height:1.9; }
+.md-editor .cm-scroller { font:inherit; line-height:1.75; }
 .md-editor .cm-content { caret-color:hsl(var(--accent)); padding:0 0 5rem; }
 .md-editor .cm-line { padding:0; overflow-wrap:anywhere; }
+.md-editor:not(.md-source) .cm-line:not(.md-code):has(> br:only-child) { line-height: 1.15; }
 .md-editor .cm-placeholder,.md-comment { color:hsl(var(--muted)); }
 .md-editor .md-bold { font-weight:bold; }
 .md-italic,.md-comment { font-style:italic; }
 .md-strike { text-decoration:line-through; }
 .md-link { color:hsl(var(--accent)); text-decoration:underline; text-underline-offset:3px; }
-.md-editor :is(.md-h1,.md-h2,.md-h3,.md-h4,.md-h5,.md-h6) { font-weight:600; line-height:1.5; padding:.3em 0; }
+.md-editor :is(.md-h1,.md-h2,.md-h3,.md-h4,.md-h5,.md-h6) { font-weight:600; line-height:1.4; padding:.2em 0; }
 .md-h1 { font-size:1.65em; }
 .md-h2 { font-size:1.4em; }
 .md-h3 { font-size:1.15em; }
