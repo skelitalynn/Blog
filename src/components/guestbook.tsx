@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Entry } from "@/studio/guestbook";
+import { sprite } from "./pet/sprite";
 import css from "./guestbook.module.css";
+
+const date = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 type Message = Omit<Entry, "approved"> & { approved?: boolean };
 
@@ -29,6 +32,7 @@ export default function Guestbook({ admin = false, close }: { admin?: boolean; c
 
   useEffect(() => {
     dialog.current?.showModal();
+    if (!admin) dialog.current?.focus({ preventScroll: true });
     const controller = new AbortController();
     request(admin, admin ? { op: "list" } : undefined, controller.signal)
       .then((items) => setEntries(items ?? []))
@@ -59,11 +63,38 @@ export default function Guestbook({ admin = false, close }: { admin?: boolean; c
   }
 
   return (
-    <dialog ref={dialog} className={css.book} onClose={close} aria-labelledby="book-title">
+    <dialog
+      ref={dialog}
+      className={admin ? css.book : `${css.book} ${css.publicBook}`}
+      onClose={close}
+      aria-labelledby="book-title"
+    >
       <div className={css.header}>
         <h2 id="book-title">{admin ? "留言管理" : "Guestbook"}</h2>
+        {!admin && (
+          <span
+            aria-hidden="true"
+            className={css.apple}
+            style={{
+              backgroundImage: `url(${sprite.url})`,
+              backgroundSize: `${sprite.frames * 100}% ${sprite.rows * 100}%`,
+              backgroundPosition: `100% ${(100 * sprite.actions.waving[0]) / (sprite.rows - 1)}%`,
+            }}
+          />
+        )}
         <button onClick={() => dialog.current?.close()} aria-label={admin ? "关闭" : "Close guestbook"}>
-          ×
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          >
+            <path d="M4 4l12 12M16 4 4 16" />
+          </svg>
         </button>
       </div>
       {!admin && (
@@ -74,7 +105,6 @@ export default function Guestbook({ admin = false, close }: { admin?: boolean; c
             void save(Object.fromEntries(new FormData(form)), form);
           }}
         >
-          <input name="name" aria-label="Nickname" maxLength={24} placeholder="Nickname (optional)" />
           <textarea
             name="message"
             aria-label="Message"
@@ -83,9 +113,25 @@ export default function Guestbook({ admin = false, close }: { admin?: boolean; c
             rows={3}
             placeholder="Leave a message…"
           />
-          <button className={css.send} disabled={busy}>
-            Send for review
-          </button>
+          <div className={css.signature}>
+            <input name="name" aria-label="Nickname" maxLength={24} placeholder="Name (optional)" />
+            <button className={css.send} disabled={busy}>
+              Send
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M2 8h12m-5-5 5 5-5 5" />
+              </svg>
+            </button>
+          </div>
         </form>
       )}
       <p role="status">{notice || (busy ? "…" : "")}</p>
@@ -94,7 +140,9 @@ export default function Guestbook({ admin = false, close }: { admin?: boolean; c
         <article key={e.id}>
           <header>
             <strong>{e.name || (admin ? "匿名" : "Anonymous")}</strong>
-            <time>{new Date(e.created).toISOString().slice(0, 10)}</time>
+            <time dateTime={new Date(e.created).toISOString()}>
+              {admin ? new Date(e.created).toISOString().slice(0, 10) : date.format(e.created)}
+            </time>
             {admin && <small>{e.approved ? "已公开" : "待审核"}</small>}
           </header>
           <p>{e.message}</p>

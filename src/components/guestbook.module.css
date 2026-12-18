@@ -8,12 +8,11 @@
 .header, .actions, .book header { display: flex; gap: .8rem; align-items: center; }
 .header { justify-content: space-between; margin-bottom: 1rem; }
 .header h2 { font: 1.8rem var(--font-serif); letter-spacing: -.03em; }
-.header button { width: 40px; height: 40px; font-size: 1.4rem; }
+.header button { display: grid; place-items: center; width: 40px; height: 40px; font-size: 1.4rem; }
 .book form { display: grid; gap: .65rem; }
 .book :is(input,textarea) { padding: .65rem; width:100%; min-width: 0; background:hsl(var(--panel)); border:1px solid hsl(var(--line)); border-radius:8px; font-size:1rem; }
 .book button:disabled { opacity: .5; }
 .book form button { justify-self:end; }
-.book .send { background:hsl(var(--text)); color:hsl(var(--canvas)); padding:.6rem 1rem; border-radius:8px; }
 .book article { border-top: 1px solid hsl(var(--line)); padding: 1rem 0; }
 .book article p { white-space: pre-wrap; margin: .4rem 0; }
 .book time, .book [role=status] { color:hsl(var(--muted)); font-size:.85rem; }
@@ -21,3 +20,100 @@
 .book blockquote { margin-top: .8rem; border-left: 2px solid hsl(var(--accent)); padding-left: .8rem; }
 .actions { margin-block: .8rem; }
 .actions button:last-child { color:hsl(var(--accent)); margin-left:auto; }
+
+.publicBook {
+  --inset: clamp(1rem, 4.6vw, 1.75rem);
+  width: min(94vw, 530px);
+  max-height: 86dvh;
+  padding: 0 var(--inset) var(--inset);
+  box-shadow: 0 18px 64px #0002;
+  outline: none;
+}
+.publicBook::backdrop { background: rgb(20 16 14 / 42%); }
+.publicBook .header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 1.3rem 0 1rem;
+  background: hsl(var(--canvas));
+}
+.publicBook h2 { font-size: clamp(1.85rem, 7vw, 2.2rem); letter-spacing: -.045em; }
+.apple {
+  position: absolute;
+  right: 2.8rem;
+  bottom: 0;
+  width: 76px;
+  height: 76px;
+  clip-path: inset(0 0 35%);
+  transform: translateY(35%);
+  pointer-events: none;
+}
+.publicBook .header button {
+  margin: 0 -.5rem 0 0;
+  border-radius: 50%;
+  color: hsl(var(--muted));
+}
+.publicBook .header button:hover { color: hsl(var(--text)); background: hsl(var(--line) / .45); }
+.publicBook button:focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: 2px; }
+.publicBook form {
+  display: block;
+  background: hsl(var(--panel));
+  border: 1px solid hsl(var(--line));
+  border-radius: 12px;
+  padding: 0 1rem;
+}
+.publicBook form:focus-within { border-color: hsl(var(--accent)); }
+.publicBook :is(input,textarea) {
+  display: block;
+  padding: 0;
+  border: none;
+  background: transparent;
+  outline: none;
+}
+.publicBook :is(input,textarea):focus-visible { caret-color: hsl(var(--accent)); }
+.publicBook :is(input,textarea)::placeholder { color: hsl(var(--muted)); }
+.publicBook textarea { padding-block: .9rem; resize: none; min-height: 6rem; line-height: 1.55; }
+.signature {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding-block: .55rem;
+  border-top: 1px solid hsl(var(--line));
+}
+.signature input { height: 40px; flex: 1; }
+.signature .send {
+  flex: none;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 40px;
+  padding-inline: 1rem;
+  background: hsl(var(--accent));
+  color: hsl(var(--canvas));
+  font-weight: 600;
+  font-size: .9rem;
+  border-radius: 8px;
+}
+.send:hover:not(:disabled) { filter: brightness(.92); }
+.publicBook [role=status] { margin: .65rem 0 0; }
+.publicBook [role=status]:empty { margin: 0; }
+.publicBook article { padding-block: 1.15rem; }
+.publicBook article:first-of-type { border-top: none; padding-top: 1.55rem; }
+.publicBook article:last-child { padding-bottom: 0; }
+.publicBook article header { justify-content: space-between; gap: 1rem; }
+.publicBook time { flex: none; font-size: .8rem; }
+.publicBook article p { margin: .3rem 0 0; line-height: 1.65; }
+.publicBook blockquote {
+  margin: .85rem 0 0 .3rem;
+  padding-left: 1rem;
+  border-color: hsl(var(--accent) / .4);
+  font-size: .9rem;
+}
+.publicBook blockquote strong { color: hsl(var(--accent)); }
+@media (max-width: 380px) {
+  .publicBook form { padding-inline: .75rem; }
+  .signature .send { padding-inline: .7rem; gap: .35rem; }
+  .apple { width: 62px; height: 62px; right: 2rem; }
+}
