@@ -2,7 +2,7 @@
 .dock { position: fixed; left: 0; top: 0; z-index: 20; width: 88px; height: 88px; }
 .pet { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-touch-callout: none; cursor: grab; }
 .anchor button:focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: 2px; border-radius: 8px; }
-.pet span { display: block; height: 100%; pointer-events: none; animation: frames infinite; }
+.pet span { display: block; height: 100%; pointer-events: none; animation: frames var(--cycle) steps(var(--frames)) infinite; }
 .dock[data-state=idle] .pet span { animation-name: blink; }
 .dock[data-state=walking][data-west] .pet span { transform: scaleX(-1); }
 .dock[data-state=walking] .pet { animation: step .21s ease-in-out infinite alternate; }
@@ -22,5 +22,86 @@ button.bubble, .bubble button { display: block; min-height: 42px; padding-inline
 @keyframes step { to { transform: translateY(-3px); } }
 @keyframes frames { from { background-position-x: 0%; } to { background-position-x: var(--end); } }
 @media (max-width: 720px), (pointer: coarse) { .dock { width: 68px; height: 68px; } }
-@media (prefers-reduced-motion: reduce) { .dock .pet, .pet span { animation: none !important; } }
 @media print { .anchor { display: none; } }
+
+/* A four-frame transparent layer over the unchanged character. */
+.dock:is([data-state=coding], [data-state=music], [data-state=boxing], [data-state=annoyed]) .pet span {
+  position: relative;
+  animation-name: none;
+}
+.dock:is([data-state=coding], [data-state=music], [data-state=boxing], [data-state=annoyed]) .pet span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("./props.svg") 0 var(--prop-row) / 400% 400% no-repeat;
+  animation: props var(--tempo) steps(4) infinite;
+}
+.dock[data-state=coding] {
+  --prop-row: 0%;
+  --tempo: 800ms;
+}
+/* The seated pose shares its outline with the idle head, 13px lower. */
+.dock[data-state=coding] .pet span::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: inherit;
+  background-size: inherit;
+  background-position: 0 0;
+  clip-path: inset(0 0 55% 0);
+  transform: translateY(10%);
+  animation: type 800ms steps(2) infinite;
+}
+.dock[data-state=music] {
+  --prop-row: 33.3333%;
+  --tempo: 1400ms;
+}
+.dock[data-state=music] .pet span {
+  background-position-x: 100%;
+  transform-origin: 50% 85%;
+  animation: groove 700ms ease-in-out infinite;
+}
+.dock[data-state=annoyed] {
+  --prop-row: 66.6667%;
+  --tempo: 1800ms;
+}
+.dock[data-state=annoyed] .pet { cursor: grabbing; }
+.dock[data-state=boxing] {
+  --prop-row: 100%;
+  --tempo: 800ms;
+}
+.dock[data-state=boxing] .pet span::after { animation-iteration-count: 1; }
+.dock[data-state=boxing] .pet { animation: jab 400ms ease-out 2; }
+.dock[data-state=landing] .pet span {
+  transform-origin: 50% 96%;
+  animation: land 480ms ease-out;
+}
+.dock[data-state=tripping] .pet { transform-origin: 55% 95%; animation: stumble 760ms ease-out; }
+.dock[data-state=leaving][data-west] .pet span,
+.dock[data-state=tripping][data-west] .pet { scale: -1 1; }
+.dock[data-state=leaving] { pointer-events: none; }
+.dock[data-state=leaving] .pet { animation: step 150ms ease-in-out infinite alternate; }
+
+@keyframes props { from { background-position-x: 0%; } to { background-position-x: 133.3333%; } }
+@keyframes type { 50% { transform: translateY(11%); } }
+@keyframes groove {
+  0%, 100% { transform: rotate(-4deg); }
+  25%, 75% { transform: translateY(1%) scaleY(.95); }
+  50% { transform: rotate(4deg); }
+}
+@keyframes jab { 50% { transform: translateY(-3%) scale(1.07); } }
+@keyframes land {
+  0% { transform: translateY(-10%); }
+  32% { transform: scale(1.06, .84) rotate(-7deg); }
+  60% { transform: rotate(6deg); }
+  82% { transform: rotate(-3deg); }
+}
+@keyframes stumble {
+  20% { transform: translateY(-4%) rotate(-6deg); }
+  40% { transform: translateX(-6%) rotate(32deg); }
+  64% { transform: rotate(-9deg); }
+  80% { transform: rotate(4deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock .pet, .dock[data-state] .pet span, .pet span::before, .pet span::after { animation: none !important; }
+}

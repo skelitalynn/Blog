@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 512 512" shape-rendering="crispEdges">
+  <defs>
+    <!-- Laptop and alternating fingertips -->
+    <g id="keys" stroke="#221622" stroke-width="2">
+      <path fill="#3c303e" d="M39 96V83h6v-5h9v3h5v15m30 0V83h-6v-5h-9v3h-5v15"/>
+      <path fill="#ffcfb8" d="M49 88v-6h4v-3h7v3h3v6m16 0v-6h-4v-3h-7v3h-3v6"/>
+    </g>
+    <g id="laptop">
+      <path fill="#170f1c" d="M34 86h60v6l-5 20h6v5H33v-5h6l-5-20z"/>
+      <path fill="#756880" d="M37 89h54l-5 23H42z"/>
+      <path fill="#403849" d="M39 91h50l-5 20H44z"/>
+      <path fill="#c3b9ce" d="M37 88h54v2H37zm-1 25h56v2H36z"/>
+      <path fill="#fc5162" d="M58 98h4v2h4v-2h4v5h-2v2h-2v2h-4v-2h-2v-2h-2z"/>
+      <path fill="#76ffde" d="M80 109h4v2h-4z"/>
+    </g>
+    <path id="tap" fill="#61cbb9" d="M0 0h3v6H0zm6 6h5v3H6z"/>
+    <!-- Over-ear headphones -->
+    <g id="cup">
+      <path fill="#150f1b" d="M29 29h12v4h4v21h-4v4H29v-4h-5V34h5z"/>
+      <path fill="#706779" d="M28 35h4v-3h6v3h3v16h-3v3h-6v-3h-4z"/>
+      <path fill="#342a39" d="M26 37h10v14H26z"/>
+      <path fill="#fa334c" d="M28 38h6v3h-3v3h3v4h-6v-3h3v-3h-3z"/>
+      <path fill="#e2cedd" d="M29 33h8v2h-8zm10 4h2v10h-2z"/>
+    </g>
+    <g id="phones">
+      <path fill="none" stroke="#1d1421" stroke-width="7" d="M33 35V20h4v-7h8V8h10V5h18v3h10v5h8v7h4v15"/>
+      <path fill="none" stroke="#827487" stroke-width="2" d="M32 32V19h4v-7h8V7h10V4h20v3h10v5h8v7h4v13"/>
+      <use xlink:href="#cup"/><use xlink:href="#cup" transform="translate(128) scale(-1 1)"/>
+    </g>
+    <path id="note" fill="#e5254c" stroke="#6a152b" d="M0 9h5V0h9v5H8v9H6v2H0z"/>
+    <!-- Folded sleeves and exasperated eyes -->
+    <g id="arms">
+      <path fill="#281a24" stroke="#150d16" stroke-width="3" d="M43 67l7-5 8 9 17-5 8 1 6 13-6 6-21-4-17 3-6-5z"/>
+      <path fill="#59404d" d="M44 71l5-6 3 3-5 7 9 4-10-1zm34-3 3 1 5 10-4 2z"/>
+      <path fill="#190f18" d="M49 68l33 10-3 6-30-10z"/>
+      <path fill="#49313c" d="M50 68l29 9-2 4-28-10z"/>
+      <path fill="#ffd0b9" stroke="#261321" stroke-width="2" d="M56 70l-9-4-2 5 9 5zm16 0 9-4 2 5-8 4z"/>
+      <path fill="#b7a5a6" d="M57 71h2v5h-2zm14-1h2v4h-2z"/>
+    </g>
+    <g id="glare">
+      <path fill="#ffdfc9" d="M48 39h13v10H50zm19 0h13l-2 10H67z"/>
+      <path fill="#fff7ec" d="M50 41h10v5H50zm18 0h10v5H68z"/>
+      <path fill="#301421" d="M47 38h14v3H47zm20 0h14v3H67zm-6 12h6v2h-6z"/>
+    </g>
+    <path id="eyes" fill="#681528" d="M51 41h6v4h-6zm18 0h6v4h-6z"/>
+    <path id="vein" fill="none" stroke="#e42943" stroke-width="3" d="M0 4h5V0m4 0v4h5m0 5H9v5m-4 0V9H0"/>
+    <!-- Fingerless gloves -->
+    <g id="fist">
+      <path fill="#382635" stroke="#160d19" stroke-width="3" d="M-11 0v-7h4v-3H6v3h5V6H7v5H-7V7h-4z"/>
+      <path fill="#ffcfbb" d="M-9-6h4v6h-4zm5-2h4v7h-4zm5 0h4v7H1zm5 2h3v6H6zM-9 2h8v3h-8z"/>
+      <path fill="#c6a7b3" d="M0 5h6v2H0z"/>
+    </g>
+    <g id="guard"><use xlink:href="#fist" x="48" y="68"/><use xlink:href="#fist" x="80" y="68"/></g>
+    <g id="jab">
+      <use xlink:href="#fist" x="80" y="68"/>
+      <path stroke="#2a1520" stroke-width="14" d="M50 74L32 61"/>
+      <use xlink:href="#fist" transform="translate(31 60) scale(1.45)"/>
+      <path stroke="#f94b54" stroke-width="4" d="M10 58H1m15-13-8-8m7 36-8 7"/>
+    </g>
+  </defs>
+  <use xlink:href="#keys"/><use xlink:href="#laptop"/>
+  <use xlink:href="#keys" transform="translate(128 -4) rotate(-7 64 86)"/><use xlink:href="#laptop" x="128"/><use xlink:href="#tap" x="218" y="75"/>
+  <use xlink:href="#keys" x="256"/><use xlink:href="#laptop" x="256"/>
+  <use xlink:href="#keys" transform="translate(384 -4) rotate(7 64 86)"/><use xlink:href="#laptop" x="384"/><use xlink:href="#tap" transform="translate(422 75) scale(-1 1)"/>
+  <g transform="translate(0 128)">
+    <use xlink:href="#phones"/><use xlink:href="#note" x="108" y="29"/>
+    <use xlink:href="#phones" x="128"/><use xlink:href="#note" x="238" y="18"/>
+    <use xlink:href="#phones" x="256"/><use xlink:href="#note" x="261" y="24"/>
+    <use xlink:href="#phones" x="384"/><use xlink:href="#note" x="391" y="10"/>
+  </g>
+  <g transform="translate(0 256)">
+    <use xlink:href="#arms"/><use xlink:href="#glare"/><use xlink:href="#eyes" x="3"/>
+    <use xlink:href="#arms" x="128"/><use xlink:href="#glare" x="128"/><use xlink:href="#eyes" x="130" y="-2"/>
+    <use xlink:href="#arms" x="256"/><use xlink:href="#glare" x="256"/><use xlink:href="#eyes" x="255" y="-2"/><use xlink:href="#vein" x="348" y="12"/>
+    <use xlink:href="#arms" x="384"/><use xlink:href="#glare" x="384"/><use xlink:href="#eyes" x="383"/><use xlink:href="#vein" x="476" y="12"/>
+  </g>
+  <g transform="translate(0 384)">
+    <use xlink:href="#guard"/><use xlink:href="#jab" x="128"/>
+    <use xlink:href="#guard" x="256"/><use xlink:href="#jab" transform="translate(512) scale(-1 1)"/>
+  </g>
+</svg>

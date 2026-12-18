@@ -1,5 +1,6 @@
 import dynamic from "next/dynamic";
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type CSSProperties } from "react";
+import { afterIdle, nextPoke } from "./behavior";
 import { sprite } from "./sprite";
 import css from "./pet.module.css";
 
@@ -43,19 +44,39 @@ export default function Pet({ close }: { close: () => void }) {
   const guestbookButton = useRef<HTMLButtonElement>(null);
   const press = useRef<Press>();
   const hold = useRef<number>();
-  const cycle = useRef(0);
+  const pokes = useRef({ time: 0, count: 0 });
+  const [reaction, restart] = useState(0);
+  const [reduced, setReduced] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const quietSince = useRef(0);
+  const bubble = state === "feedback" || state === "boxing";
   const menu = state === "interacting";
 
   function reset() {
     clearTimeout(hold.current);
     press.current = undefined;
     setState("idle");
+    pokes.current.count = 0;
   }
 
   useLayoutEffect(() => {
     const node = dock.current!;
     const { width, height } = node.getBoundingClientRect();
     place(node, innerWidth - width - 10, innerHeight - height - 8, width, height);
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    function preference() {
+      setReduced(motion.matches);
+      layout();
+    }
+    if (!motion.matches && !document.hidden) {
+      try {
+        if (!localStorage.getItem("apple-greeted")) {
+          localStorage.setItem("apple-greeted", "1");
+          setState("waving");
+        }
+      } catch {
+        // Storage is optional.
+      }
+    }
     function layout() {
       stop(node);
       reset();
@@ -64,10 +85,12 @@ export default function Pet({ close }: { close: () => void }) {
       layout();
       setHidden(document.hidden);
     }
+    motion.addEventListener("change", preference);
     window.addEventListener("resize", layout);
     document.addEventListener("visibilitychange", visibility);
     return () => {
       clearTimeout(hold.current);
+      motion.removeEventListener("change", preference);
       window.removeEventListener("resize", layout);
       document.removeEventListener("visibilitychange", visibility);
     };
@@ -78,8 +101,21 @@ export default function Pet({ close }: { close: () => void }) {
   }, [hidden, book]);
 
   useEffect(() => {
-    if (hidden || book || menu || state === "dragging") return;
-    if (state === "idle" && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (hidden || book || reduced) return;
+    quietSince.current = performance.now();
+    function activity(event: Event) {
+      quietSince.current = event.timeStamp;
+    }
+    const events = ["pointerdown", "pointermove", "keydown", "scroll"];
+    for (const event of events) window.addEventListener(event, activity, { passive: true });
+    return () => {
+      for (const event of events) window.removeEventListener(event, activity);
+    };
+  }, [hidden, book, reduced]);
+
+  useEffect(() => {
+    if (hidden || book || menu || state === "leaving" || state === "dragging" || state === "annoyed") return;
+    if (state === "idle" && reduced) return;
     let walkTime = 0;
     if (state === "walking") {
       const node = dock.current!;
@@ -99,18 +135,29 @@ export default function Pet({ close }: { close: () => void }) {
       idle: matchMedia("(pointer: coarse)").matches ? 15000 : 6000,
       walking: walkTime,
       sleeping: 12000,
+      waving: 1320,
+      coding: 7200,
+      music: 5600,
+      landing: 480,
+      tripping: 760,
+      boxing: 2300,
       feedback: 3200,
     }[state];
     const timer = window.setTimeout(() => {
       if (press.current) return;
-      if (state === "idle") setState(++cycle.current % 3 === 0 ? "sleeping" : "walking");
-      else setState("idle");
+      if (state === "idle") {
+        const next = afterIdle(new Date().getHours(), performance.now() - quietSince.current, Math.random());
+        if (next === "coding") quietSince.current = Infinity;
+        setState(next);
+      } else if (state === "walking" && Math.random() < 0.12) {
+        setState("tripping");
+      } else setState("idle");
     }, delay);
     return () => clearTimeout(timer);
-  }, [state, hidden, book, menu]);
+  }, [state, hidden, book, menu, reduced, reaction]);
 
   useEffect(() => {
-    if (!menu && state !== "feedback") return;
+    if (!menu && !bubble) return;
     if (menu) guestbookButton.current?.focus({ preventScroll: true });
     function dismiss(e: globalThis.PointerEvent) {
       if (!dock.current?.contains(e.target as Node)) reset();
@@ -127,7 +174,7 @@ export default function Pet({ close }: { close: () => void }) {
       document.removeEventListener("pointerdown", dismiss);
       document.removeEventListener("keydown", escape);
     };
-  }, [state, menu]);
+  }, [bubble, menu]);
 
   function start(e: PointerEvent<HTMLButtonElement>) {
     if (!e.isPrimary || e.button !== 0) return;
@@ -166,8 +213,25 @@ export default function Pet({ close }: { close: () => void }) {
       p.moved = true;
       p.held = false;
       setState("dragging");
+      hold.current = window.setTimeout(() => setState("annoyed"), 2000);
     }
     place(dock.current!, p.left + dx, p.top + dy, p.width, p.height);
+  }
+
+  function leave() {
+    if (reduced) return close();
+    const node = dock.current!;
+    const { left, top, width } = stop(node);
+    const west = left + width / 2 < document.documentElement.clientWidth / 2;
+    node.toggleAttribute("data-west", west);
+    const x = west ? -width : innerWidth;
+    setState("leaving");
+    // A cancelled animation (resize, tab switch) also completes dismissal.
+    const exit = node.animate(
+      [{ transform: node.style.transform }, { transform: `translate3d(${x}px,${top}px,0)` }],
+      { duration: clamp(Math.abs(x - left) * 3, 500, 1500), fill: "forwards" },
+    );
+    exit.onfinish = exit.oncancel = close;
   }
 
   const [row, duration] = sprite.actions[state];
@@ -175,8 +239,8 @@ export default function Pet({ close }: { close: () => void }) {
     backgroundImage: "url(" + sprite.url + ")",
     backgroundSize: sprite.frames * 100 + "% " + sprite.rows * 100 + "%",
     backgroundPositionY: (100 * row) / (sprite.rows - 1) + "%",
-    animationDuration: duration + "ms",
-    animationTimingFunction: "steps(" + sprite.frames + ")",
+    "--cycle": duration + "ms",
+    "--frames": sprite.frames,
     "--end": (100 * sprite.frames) / (sprite.frames - 1) + "%",
   } as CSSProperties;
 
@@ -197,9 +261,16 @@ export default function Pet({ close }: { close: () => void }) {
           onPointerUp={(e) => {
             const p = press.current;
             if (p?.id !== e.pointerId) return;
+            const previous = pokes.current;
+            const count = nextPoke(previous.count, e.timeStamp - previous.time);
             reset();
             if (p.held) setState("interacting");
-            else if (!p.moved && !menu) setState("feedback");
+            else if (p.moved && !reduced) setState("landing");
+            else if (!p.moved && !menu) {
+              pokes.current = { time: e.timeStamp, count };
+              restart((n) => n + 1);
+              setState(count === 3 ? "boxing" : "feedback");
+            }
           }}
           onContextMenu={(e) => {
             e.preventDefault();
@@ -215,11 +286,11 @@ export default function Pet({ close }: { close: () => void }) {
             }
           }}
         >
-          <span style={style} />
+          <span key={state + reaction} style={style} />
         </button>
-        {state === "feedback" && (
+        {bubble && (
           <button className={css.bubble} onClick={() => setState("interacting")}>
-            ♥ Menu
+            {state === "boxing" ? "Stop poking me." : "♥ Menu"}
           </button>
         )}
         {menu && (
@@ -233,7 +304,7 @@ export default function Pet({ close }: { close: () => void }) {
             >
               Guestbook
             </button>
-            <button onClick={close}>Close pet</button>
+            <button onClick={leave}>Close pet</button>
           </div>
         )}
       </div>

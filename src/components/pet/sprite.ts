@@ -10,5 +10,13 @@ export const sprite = {
     feedback: [3, 520],
     dragging: [4, 640],
     interacting: [5, 900],
+    waving: [5, 660],
+    coding: [2, 2600],
+    music: [0, 3100],
+    annoyed: [0, 3100],
+    boxing: [0, 3100],
+    landing: [0, 3100],
+    tripping: [1, 380],
+    leaving: [1, 300],
   },
 } as const;
