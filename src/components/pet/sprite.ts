@@ -1,6 +1,6 @@
 // Rows are zero-based. Each row spans the full width of the sheet.
 export const sprite = {
-  url: "/pet/oc.webp?v=red-bob",
+  url: "/pet/oc.webp?v=apple-oc-1",
   frames: 2,
   rows: 6,
   actions: {
