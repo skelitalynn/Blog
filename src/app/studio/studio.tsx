@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { Draft, Library, Mutation } from "@/studio/model";
@@ -8,6 +9,7 @@ import { send, type SyncState } from "./client";
 import { PasswordForm } from "./password";
 import Editor from "./editor";
 
+const Guestbook = dynamic(() => import("@/components/guestbook"), { ssr: false });
 const tabs = ["草稿", "已发布", "设置"] as const;
 type Tab = (typeof tabs)[number];
 
@@ -20,6 +22,7 @@ export default function Studio() {
   const [fromUrl, setFromUrl] = useState(false);
   const [menu, setMenu] = useState("");
   const [setup, setSetup] = useState("");
+  const [guestbook, setGuestbook] = useState(false);
   const [changePassword, setChangePassword] = useState(false);
   const [library, setLibrary] = useState<Library>();
   const [editor, setEditor] = useState<Draft>();
@@ -333,6 +336,8 @@ export default function Studio() {
               >
                 导出备份
               </a>
+              <button className="quiet" onClick={() => setGuestbook(true)}>留言管理</button>
+              {guestbook && <Guestbook admin close={() => setGuestbook(false)} />}
               <button className="quiet" onClick={() => setChangePassword(!changePassword)}>
                 {changePassword ? "收起" : "修改密码"}
               </button>

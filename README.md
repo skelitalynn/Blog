@@ -85,6 +85,14 @@ tags: [Web]
 | 文章、项目和个人介绍的读取逻辑 | [api.ts](src/content/api.ts) |
 | 标签筛选和全局样式 | [blog-list.tsx](src/components/blog-list.tsx)、[globals.css](src/app/globals.css) |
 
+### 桌宠和留言簿 V1
+
+公开页面右键或长按桌宠打开 Guestbook，轻点也可通过气泡进入。窄屏阅读文章时桌宠在文末。关闭后刷新页面可恢复。管理入口位于 Studio 的「设置 → 留言管理」。回复不会自动通过审核，删除会同时移除回复。
+
+替换 [角色图集](public/pet/oc.webp) 时保留透明背景和等大方格。当前每格 32 × 32 像素，横向两帧，六行依次为待机、行走、睡觉、反馈、拖动和交互。尺寸比例、动作行号或播放周期改变时，修改 [图集配置](src/components/pet/sprite.ts)，每项为从零开始的行号和整轮毫秒数。新增动作时在 [桌宠组件](src/components/pet/pet.tsx) 中接入状态切换。
+
+昵称可为空，最多 24 字，留言和回复最多 500 字。每个来源每分钟 1 条、每小时 5 条，10 分钟内相同留言去重，待审核上限 100 条。限频使用加盐摘要，写入时清除一小时前的限频记录。留言独立存入私有 guestbook 文件，不包含在文章备份内。
+
 ### 部署配置
 
 本地默认使用 `http://localhost:3000`。如需测试其他域名，可将 [.env.example](.env.example) 复制为 `.env.local` 后修改。

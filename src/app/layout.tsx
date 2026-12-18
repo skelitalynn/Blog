@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { PetLoader } from "@/components/pet/loader";
 import { SiteHeader } from "@/components/site-header";
 import { siteUrl } from "@/config/metadata";
 import { siteConfig } from "@/config/site";
@@ -30,6 +31,7 @@ export default function RootLayout({
         <main className="shell">
           {children}
         </main>
+        <PetLoader />
       </body>
     </html>
   );

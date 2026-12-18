@@ -4,6 +4,7 @@ import { z } from "zod";
 import { authorized, controlsName, issueControls, sessionName, login, lifetime, setupPassword } from "@/studio/auth";
 import { mutation, sourceUrl, StudioError } from "@/studio/model";
 import { syncStatus, syncNote } from "@/studio/sync";
+import { moderate } from "@/studio/guestbook";
 import { saveProjects } from "@/studio/projects";
 import { save, readLibrary } from "@/studio/storage";
 import { importSource } from "@/studio/fetch";
@@ -86,6 +87,7 @@ export async function POST(req: NextRequest) {
       return res;
     }
     if (!(await authorized(cookie))) return reply({ error: "请先登录。" }, 401);
+    if (input?.action === "guestbook") return reply({ entries: await moderate(input) });
     if (["saveProject", "deleteProject", "featureProjects"].includes(input?.action))
       return reply({ catalog: await saveProjects(input) });
     if (input.action === "syncNote") return reply({ sync: await syncNote() });
