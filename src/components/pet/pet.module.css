@@ -98,8 +98,6 @@ button.bubble, .bubble button { display: block; min-height: 42px; padding-inline
 }
 .dock[data-state=music] .pet span {
   background-position-x: 100%;
-  transform-origin: 50% 85%;
-  animation: groove 700ms ease-in-out infinite;
 }
 .dock[data-state=annoyed] {
   --prop-row: 66.6667%;
@@ -120,11 +118,6 @@ button.bubble, .bubble button { display: block; min-height: 42px; padding-inline
 
 @keyframes props { from { background-position-x: 0%; } to { background-position-x: 133.3333%; } }
 @keyframes type { 50% { transform: translateY(11%); } }
-@keyframes groove {
-  0%, 100% { transform: rotate(-4deg); }
-  25%, 75% { transform: translateY(1%) scaleY(.95); }
-  50% { transform: rotate(4deg); }
-}
 @keyframes jab { 50% { transform: translateY(-3%) scale(1.07); } }
 @keyframes stumble {
   20% { transform: translateY(-4%) rotate(-6deg); }
