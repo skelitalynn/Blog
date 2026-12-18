@@ -3,6 +3,9 @@
 import { useRef, useState, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import math from "remark-math";
+import katex from "rehype-katex";
+import { Diagram } from "./diagram";
 import highlight from "rehype-highlight";
 import slug from "rehype-slug";
 import { toString } from "hast-util-to-string";
@@ -42,10 +45,14 @@ function CodeBlock({ children }: { children?: ReactNode }) {
 
 export function Markdown({ body }: { body: string }) {
   return <div className="prose-blog">
-    <ReactMarkdown skipHtml remarkPlugins={[remarkGfm]}
-      rehypePlugins={[[slug, { prefix: "section-" }], contents, highlight]}
+    <ReactMarkdown skipHtml remarkPlugins={[remarkGfm, math]}
+      rehypePlugins={[[slug, { prefix: "section-" }], contents, [katex, { trust: false, maxSize: 20, maxExpand: 500 }], [highlight, {plainText: ["mermaid"]}]]}
       components={{
-        pre: CodeBlock,
+        pre: ({ node, children }) => {
+          const code = node?.children[0];
+          return code?.type === "element" && String(code.properties.className).includes("language-mermaid")
+            ? <Diagram source={toString(code)} /> : <CodeBlock>{children}</CodeBlock>;
+        },
         table: ({ children }) => <div className="overflow-auto"><table>{children}</table></div>,
         // Private images must bypass shared optimization caches and carry the Studio cookie.
         img: ({ alt, src }) => /^\/api\/studio\/images\/[a-f0-9-]{36}$/.test(src ?? "")

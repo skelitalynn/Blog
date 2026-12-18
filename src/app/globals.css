@@ -123,3 +123,4 @@ main.shell { padding-block: clamp(2rem, 7vw, 4.2rem) 5rem; }
   .write-link svg { display: none; }
   .wordmark { font-size: 1rem; }
 }
+.prose-blog .katex-display { overflow-x: auto; overflow-y: hidden; padding: .4em 0; }

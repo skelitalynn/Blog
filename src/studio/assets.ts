@@ -1,11 +1,12 @@
 import { unified } from "unified";
 import parse from "remark-parse";
 import gfm from "remark-gfm";
+import math from "remark-math";
 import { visit } from "unist-util-visit";
 import { readBytes } from "./files";
 import { StudioError } from "./model";
 
-const parser = unified().use(parse).use(gfm);
+const parser = unified().use(parse).use(gfm).use(math);
 export function pictures(body: string) {
   const tree = parser.parse(body);
   const defs = new Map<string, string>();

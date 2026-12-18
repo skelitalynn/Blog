@@ -1,9 +1,12 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { Markdown } from "@/components/markdown";
 import type { Draft, Library, Mutation } from "@/studio/model";
 import { send, type Result } from "./client";
+
+const LiveEditor = dynamic(() => import("./live"), { ssr: false });
 
 type Props = {
   initial: Draft;
@@ -22,21 +25,7 @@ export default function Editor({ fromUrl, initial, library, model, update, close
   const [mode, setMode] = useState<"write" | "split" | "preview">("write");
   const [publish, setPublish] = useState(false);
   const [tags, setTags] = useState(initial.tags.join(", "));
-  const bodyRef = useRef<HTMLTextAreaElement>(null);
-  const [selection, setSelection] = useState<{ x: number; y: number }>();
-  function format(marker: string) {
-    const el = bodyRef.current;
-    if (!el) return;
-    const { selectionStart: a, selectionEnd: b, value } = el;
-    const end = marker === "[" ? "](https://)" : marker;
-    patch({ body: value.slice(0, a) + marker + value.slice(a, b) + end + value.slice(b) });
-    setSelection(undefined);
-    requestAnimationFrame(() => {
-      el.focus();
-      if (marker === "[") el.setSelectionRange(b + 3, b + 11);
-      else el.setSelectionRange(a + marker.length, b + marker.length);
-    });
-  }
+  const [sourceMode, setSourceMode] = useState(false);
   const [importing, setImporting] = useState(false);
   const [copiedPrompt, setCopiedPrompt] = useState("");
   const [review, setReview] = useState<Result>();
@@ -232,6 +221,11 @@ export default function Editor({ fromUrl, initial, library, model, update, close
           <button className="quiet manual" disabled={saving} onClick={() => void persist()}>
             {failed ? "重试保存" : "保存草稿"}
           </button>
+          {mode !== "preview" && (
+            <button className="quiet" aria-pressed={sourceMode} onClick={() => setSourceMode(!sourceMode)}>
+              源码
+            </button>
+          )}
           <button className="quiet" onClick={() => setMode(mode === "preview" ? "write" : "preview")}>
             {mode === "preview" ? "编辑" : "预览"}
           </button>
@@ -460,77 +454,19 @@ export default function Editor({ fromUrl, initial, library, model, update, close
           onChange={(e) => patch({ title: e.target.value })}
         />
         <div className={"panes " + mode}>
-          {selection && mode !== "preview" && (
-            <div
-              className="format"
-              style={{ left: selection.x, top: selection.y }}
-              onMouseDown={(e) => e.preventDefault()}
-            >
-              {["**", "*", "`", "["].map((marker, i) => (
-                <button
-                  key={marker}
-                  aria-label={["加粗", "斜体", "代码", "链接"][i]}
-                  onClick={() => format(marker)}
-                >
-                  {["B", "𝘐", "<>", "↗"][i]}
-                </button>
-              ))}
-            </div>
-          )}
-          <textarea
-            ref={bodyRef}
-            onBlur={() => setSelection(undefined)}
-            onSelect={(e) => {
-              const el = e.currentTarget;
-              if (el.selectionStart === el.selectionEnd) setSelection(undefined);
-            }}
-            onMouseUp={(e) => {
-              const el = e.currentTarget,
-                r = el.getBoundingClientRect();
-              if (el.selectionEnd > el.selectionStart)
-                setSelection({
-                  x: Math.max(0, Math.min(r.width - 160, e.clientX - r.left - 72)),
-                  y: e.clientY - r.top - 56,
-                });
-            }}
-            onScroll={() => setSelection(undefined)}
-            onKeyDown={(e) => {
-              if (!(e.ctrlKey || e.metaKey)) return;
-              const key = e.key.toLowerCase();
-              if (key === "s") {
-                e.preventDefault();
-                void persist();
-              }
-              if (["b", "i", "k"].includes(key)) {
-                e.preventDefault();
-                format(key === "b" ? "**" : key === "i" ? "*" : "[");
-              }
-            }}
-            aria-label="Markdown 正文"
-            onPaste={(e) => {
-              const files = Array.from(e.clipboardData.files);
-              if (files.length) {
-                e.preventDefault();
-                insertImages(files, e.currentTarget.selectionStart);
-              }
-            }}
-            onDragOver={(e) => {
-              if (e.dataTransfer.types.includes("Files")) e.preventDefault();
-            }}
-            onDrop={(e) => {
-              if (e.dataTransfer.files.length) {
-                e.preventDefault();
-                insertImages(Array.from(e.dataTransfer.files), e.currentTarget.selectionStart);
-              }
-            }}
-            placeholder="开始写作…"
+          <LiveEditor
             value={draft.body}
-            maxLength={120000}
-            onChange={(e) => patch({ body: e.target.value })}
+            source={sourceMode}
+            busy={busy}
+            change={(body) => patch({ body })}
+            save={() => void persist()}
+            upload={insertImages}
           />
-          <section aria-label="实时预览">
-            <Markdown body={draft.body} />
-          </section>
+          {mode !== "write" && (
+            <section aria-label="实时预览">
+              <Markdown body={draft.body} />
+            </section>
+          )}
         </div>
       </fieldset>
     </div>

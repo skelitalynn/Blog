@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/site-header";
 import { siteUrl } from "@/config/metadata";
 import { siteConfig } from "@/config/site";
 
+import "katex/dist/katex.min.css";
 import "./globals.css";
 
 export const metadata: Metadata = {

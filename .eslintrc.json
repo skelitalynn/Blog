@@ -1,3 +1,4 @@
 {
+  "ignorePatterns": ["public/studio-mermaid.min.js"],
   "extends": ["next/core-web-vitals", "next/typescript"]
 }
