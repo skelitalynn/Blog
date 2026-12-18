@@ -1,5 +1,5 @@
 .anchor { position: relative; height: 0; }
-.dock { position: fixed; left: 0; top: 0; z-index: 20; width: 88px; height: 88px; }
+.dock { position: fixed; left: 0; top: 0; z-index: 20; width: 100px; height: 100px; }
 .pet { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-touch-callout: none; cursor: grab; }
 .anchor button:focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: 2px; border-radius: 8px; }
 .pet span { display: block; height: 100%; pointer-events: none; animation: frames var(--cycle) steps(var(--frames)) infinite; }
@@ -21,7 +21,7 @@ button.bubble, .bubble button { display: block; min-height: 42px; padding-inline
 @keyframes blink { 0% { background-position-x: 0%; } 95%, 100% { background-position-x: 100%; } }
 @keyframes step { to { transform: translateY(-2px); } }
 @keyframes frames { from { background-position-x: 0%; } to { background-position-x: var(--end); } }
-@media (max-width: 720px), (pointer: coarse) { .dock { width: 68px; height: 68px; } }
+@media (max-width: 720px), (pointer: coarse) { .dock { width: 76px; height: 76px; } }
 @media print { .anchor { display: none; } }
 
 /* Split the original 128px walking pose at the hem (y=95) and between
