@@ -28,10 +28,9 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <SiteHeader />
-        <main className="shell">
-          {children}
-        </main>
-        <PetLoader />
+        <PetLoader>
+          <main className="shell">{children}</main>
+        </PetLoader>
       </body>
     </html>
   );

@@ -11,7 +11,7 @@
 
 #### Scenario: 从主页进入作品与文章
 - **WHEN** 访客打开根路径
-- **THEN** 访客到达 About，可进入精选项目、最近三篇文章及 RSS，Projects 提供真实仓库链接
+- **THEN** 访客到达 About，可进入精选项目、最近三篇文章及页脚 Guestbook，Projects 提供真实仓库链接
 
 #### Scenario: 浏览首页项目
 - **WHEN** 访客在桌面或手机打开 About
@@ -101,7 +101,11 @@ About 和 Projects SHALL 由服务端判断是否展示管理入口，无需挂�
 - **THEN** 在整个视口内自由移动（含文章区域），保持角色可见，移动端降低频率，隐藏和关闭停止动画及定时器
 
 ### Requirement: 留言簿 V1
-站点 SHALL 仅从桌宠按需打开留言弹窗，复用 Studio 登录与私有存储，禁止轮询、注册要求和未审核公开。
+站点 SHALL 从桌宠或 About 页脚的 Guestbook 按需打开同一留言弹窗，复用 Studio 登录与私有存储，禁止轮询、注册要求和未审核公开。
+
+#### Scenario: 独立打开留言簿
+- **WHEN** 访客关闭桌宠并点击 About 页脚的 Guestbook
+- **THEN** 留言簿正常打开，关闭弹窗后桌宠保持关闭。页脚不显示 RSS，原订阅地址继续有效。
 
 #### Scenario: 访客留言
 - **WHEN** 访客填写昵称或匿名提交留言

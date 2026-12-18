@@ -1,3 +1,4 @@
+import { GuestbookButton } from "@/components/pet/loader";
 import { projectControls } from "@/studio/project-controls";
 import { ProjectList } from "@/components/project-list";
 import Link from "next/link";
@@ -34,7 +35,7 @@ export default async function AboutPage() {
         <a href={siteConfig.links.github}>GitHub</a>
         <a href={siteConfig.links.x}>X</a>
         <a href={siteConfig.links.email}>Email</a>
-        <a href={siteConfig.links.rss}>RSS</a>
+        <GuestbookButton />
       </footer>
     </div>
   );

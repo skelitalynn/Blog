@@ -1,10 +1,8 @@
-import dynamic from "next/dynamic";
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type CSSProperties } from "react";
 import { afterIdle, nextPoke } from "./behavior";
 import { sprite } from "./sprite";
 import css from "./pet.module.css";
 
-const Guestbook = dynamic(() => import("../guestbook"), { ssr: false });
 type State = keyof typeof sprite.actions;
 type Press = {
   id: number;
@@ -35,10 +33,13 @@ function stop(node: HTMLElement) {
   return rect;
 }
 
-export default function Pet({ close }: { close: () => void }) {
+export default function Pet({ close, book, openBook }: {
+  close: () => void;
+  book: boolean;
+  openBook: () => void;
+}) {
   const [state, setState] = useState<State>("idle");
   const [hidden, setHidden] = useState(document.hidden);
-  const [book, setBook] = useState(false);
   const dock = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const guestbookButton = useRef<HTMLButtonElement>(null);
@@ -297,7 +298,7 @@ export default function Pet({ close }: { close: () => void }) {
               ref={guestbookButton}
               onClick={() => {
                 reset();
-                setBook(true);
+                openBook();
               }}
             >
               Guestbook
@@ -306,7 +307,6 @@ export default function Pet({ close }: { close: () => void }) {
           </div>
         )}
       </div>
-      {book && <Guestbook close={() => setBook(false)} />}
     </div>
   );
 }
