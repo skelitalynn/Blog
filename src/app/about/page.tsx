@@ -24,15 +24,15 @@ export default async function AboutPage() {
         <ul className="featured-projects">
           {projects.slice(0, 3).map(project => (
             <li key={project.repository}>
-              <h3>
-                <a href={project.repository}>
+              <a href={project.repository} aria-label={project.name}>
+                <h3>
                   {project.wordmark ? (
                     <Image {...project.wordmark} alt={project.name} unoptimized />
                   ) : project.name}
-                  <span aria-hidden="true">↗</span>
-                </a>
-              </h3>
-              <p>{project.summary}</p>
+                </h3>
+                <p>{project.summary}</p>
+                <span aria-hidden="true">↗</span>
+              </a>
             </li>
           ))}
         </ul>
