@@ -47,8 +47,10 @@ test("private archive, checked migration, independent revisions, images and roll
     process.chdir(dir);
     await rm(recovery, { recursive: true, force: true });
     assert.deepEqual(snapshot, data);
+    const { publicSnapshot } = await import("../src/studio/mirror");
+    assert.equal((await publicSnapshot()).files.size, 0, "draft-only site has no sample posts");
     const files = unzipSync(await zip());
-    assert.equal(Object.keys(files).filter((k) => k.startsWith("legacy/")).length, 3);
+    assert.equal(Object.keys(files).filter((k) => k.startsWith("legacy/")).length, 0);
     files["private/library.json"][1] ^= 1;
     assert.throws(() => verifyArchive(zipSync(files)));
     await assert.rejects(switchFormat(2));

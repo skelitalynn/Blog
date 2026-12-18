@@ -29,11 +29,16 @@
 - **THEN** HTTPS 永久跳转到 skelita.com 的对应路径，保留查询参数
 
 ### Requirement: 旧文章兼容
+
 站点 SHALL 保留文章的段落顺序、筛选能力和原有详情链接。
 
 #### Scenario: 按标签浏览
 - **WHEN** 访客选择标签并打开匹配的旧文章
 - **THEN** 正文段落和前后篇导航仍然可用
+
+#### Scenario: 下线示例
+- **WHEN** 访客打开已删除的三个示例之一
+- **THEN** 站点 SHALL 将其引导到 Posts，公开列表、订阅、备份与镜像不再包含示例
 
 ### Requirement: 精简公开页面与写作入口
 

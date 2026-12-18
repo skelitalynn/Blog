@@ -1,12 +1,12 @@
 import { cache } from "react";
 
 import { readLibrary } from "@/studio/storage";
-import { fallbackPosts, fallbackSiteSettings } from "./fallback";
+import { fallbackSiteSettings } from "./fallback";
 import { markdownPosts } from "./markdown";
 export { readProjects as getProjects } from "@/studio/projects";
 import type { Post, PostSummary, SiteSettings } from "./types";
 
-export const bundledPosts = cache(async () => [...await markdownPosts(), ...fallbackPosts]);
+export const bundledPosts = cache(markdownPosts);
 
 const published = cache(async (): Promise<Post[]> => {
   const { data } = await readLibrary(true);

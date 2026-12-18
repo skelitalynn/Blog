@@ -1,7 +1,6 @@
 import { Zip, ZipDeflate, unzipSync } from "fflate";
 import { stringify } from "yaml";
 import { isDeepStrictEqual } from "node:util";
-import { fallbackPosts } from "@/content/fallback";
 import { markdownPosts } from "@/content/markdown";
 import { hash } from "./files";
 import { imageData, pictures } from "./assets";
@@ -36,7 +35,6 @@ async function entries(data: Library) {
   const images = new Set<string>();
   const articles = [];
   for (const [kind, posts] of [
-    ["legacy", fallbackPosts],
     ["repository", await markdownPosts()],
     ["published", data.published],
     ["drafts", data.drafts],

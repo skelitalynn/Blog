@@ -28,3 +28,7 @@
 ## Impact
 
 本阶段涉及公开页面、内容层、Vercel 和 DNSPod。后续依次推进 Markdown 与分类、私人 Studio、[人工审稿的 AI 写作流程](../add-url-to-article-publishing/proposal.md)和阅读体验增强。本阶段不开放后台或改写旧文。
+
+## 正式文章上线
+
+移除三篇示例，保留旧网址跳转。仅发布作者本次指定的 18 篇原文。

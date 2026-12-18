@@ -6,18 +6,11 @@ import { publicAddress } from "../src/studio/fetch";
 
 import { writingInput, parseArticle } from "../src/studio/write";
 import { markdownPost } from "../src/content/markdown";
-import { fallbackPosts } from "../src/content/fallback";
 
 const sample: Draft = {
   id: crypto.randomUUID(), title: "Test", slug: "test", folder: "",
   body: "Test body", source: "https://example.org/post", tags: [],
 };
-
-test("legacy article order, slugs and body format", () => {
-  assert.deepEqual(fallbackPosts.map(p => p.slug),
-    ["building-a-writing-first-blog", "from-backend-to-frontend", "minimal-ui-notes"]);
-  assert.ok(fallbackPosts.every(p => Array.isArray(p.content) && p.content.length === 5));
-});
 
 test("Markdown front matter, tags, and invalid file names", () => {
   const text = "---\ntitle: Hello\ndate: 2026-01-01\nexcerpt: Test\ntags: [AI]\n---\n## World";

@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import { stringify } from "yaml";
 import { z } from "zod";
 import { markdownPosts } from "@/content/markdown";
-import { fallbackPosts } from "@/content/fallback";
 import type { Post } from "@/content/types";
 import { imageData, pictures } from "./assets";
 import { slug } from "./model";
@@ -59,7 +58,7 @@ export function renderPosts(posts: Post[]) {
 export async function publicSnapshot() {
   const { data, exists } = await readLibrary(true);
   if (!exists) throw new Error("Studio snapshot unavailable");
-  return renderPosts([...fallbackPosts, ...(await markdownPosts()), ...data.published]);
+  return renderPosts([...(await markdownPosts()), ...data.published]);
 }
 
 export async function mirror(graph: Graph, load = publicSnapshot, asset = imageData) {

@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 
 import { pageMetadata } from "@/config/metadata";
 import { PostBody } from "@/components/post-body";
 import { getAllPosts, getPostBySlug } from "@/content/api";
+
+const retiredSamples = new Set([
+  "building-a-writing-first-blog",
+  "from-backend-to-frontend",
+  "minimal-ui-notes",
+]);
 
 type BlogArticlePageProps = {
   params: { slug: string };
@@ -23,6 +29,7 @@ export async function generateMetadata({
 
 export default async function BlogArticlePage({ params }: BlogArticlePageProps) {
   const post = await getPostBySlug(params.slug);
+  if (!post && retiredSamples.has(params.slug)) permanentRedirect("/blog");
   if (!post) notFound();
 
   const allPosts = await getAllPosts();
