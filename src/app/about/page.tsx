@@ -20,16 +20,26 @@ export default async function AboutPage() {
         </div>
       </div>
       <section>
-        <h2><Link href="/blog">Writing</Link></h2>
-        <ul>{posts.slice(0, 3).map(post => <PostRow key={post.slug} post={post} />)}</ul>
+        <h2><Link href="/projects">Projects</Link></h2>
+        <ul className="featured-projects">
+          {projects.slice(0, 3).map(project => (
+            <li key={project.repository}>
+              <h3>
+                <a href={project.repository}>
+                  {project.wordmark ? (
+                    <Image {...project.wordmark} alt={project.name} unoptimized />
+                  ) : project.name}
+                  <span aria-hidden="true">↗</span>
+                </a>
+              </h3>
+              <p>{project.summary}</p>
+            </li>
+          ))}
+        </ul>
       </section>
       <section>
-        <h2><Link href="/projects">Projects</Link></h2>
-        <ul className="inline-projects">
-          {projects.slice(0, 3).map(project => <li key={project.repository}>
-            <a href={project.repository}>{project.name} <span aria-hidden="true">↗</span></a>
-          </li>)}
-        </ul>
+        <h2><Link href="/blog">Writing</Link></h2>
+        <ul>{posts.slice(0, 3).map(post => <PostRow key={post.slug} post={post} />)}</ul>
       </section>
       <footer>
         <a href={siteConfig.links.github}>GitHub</a>

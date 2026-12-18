@@ -13,6 +13,10 @@
 - **WHEN** 访客打开根路径
 - **THEN** 访客到达 About，可进入精选项目、最近三篇文章及 RSS，Projects 提供真实仓库链接
 
+#### Scenario: 浏览首页项目
+- **WHEN** 访客在桌面或手机打开 About
+- **THEN** Projects 在 Writing 上方，每个项目独占一行，手写项目名图片下方展示一至两句简介，项目可访问仓库，Writing 仅展示最近三个公开条目
+
 ### Requirement: 公开地址一致
 站点 SHALL 为每个公开内容页面生成对应的规范链接和分享信息，并使用同一站点地址生成 RSS 和站点地图。
 

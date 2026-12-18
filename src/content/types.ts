@@ -23,5 +23,6 @@ export type Project = {
   year: string;
   repository: string;
   summary: string;
+  wordmark?: { src: string; width: number; height: number };
   stack: string[];
 };
