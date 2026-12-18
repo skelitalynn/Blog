@@ -3,9 +3,9 @@
 .pet { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-touch-callout: none; cursor: grab; }
 .anchor button:focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: 2px; border-radius: 8px; }
 .pet span { display: block; height: 100%; pointer-events: none; animation: frames var(--cycle) steps(var(--frames)) infinite; }
-.dock[data-state=idle] .pet span { animation-name: blink; }
+.dock[data-state=idle] .pet span { animation-name: blink; animation-timing-function: step-end; }
 .dock[data-state=walking][data-west] .pet span { transform: scaleX(-1); }
-.dock[data-state=walking] .pet { animation: step .21s ease-in-out infinite alternate; }
+.dock[data-state=walking] .pet { animation: step .16s ease-in-out infinite alternate; }
 .dock[data-state=dragging] .pet { cursor: grabbing; }
 .bubble {
   position: absolute; right: 0; bottom: 100%; border-radius: .8rem;
@@ -18,11 +18,51 @@ button.bubble, .bubble button { display: block; min-height: 42px; padding-inline
 .bubble button { width: 100%; text-align: left; }
 .bubble button + button { border-top: 1px solid hsl(var(--line)); }
 .bubble button:hover, button.bubble { color: hsl(var(--accent)); }
-@keyframes blink { 0%, 94% { background-position-x: 0%; } 95%, 100% { background-position-x: 100%; } }
-@keyframes step { to { transform: translateY(-3px); } }
+@keyframes blink { 0% { background-position-x: 0%; } 95%, 100% { background-position-x: 100%; } }
+@keyframes step { to { transform: translateY(-2px); } }
 @keyframes frames { from { background-position-x: 0%; } to { background-position-x: var(--end); } }
 @media (max-width: 720px), (pointer: coarse) { .dock { width: 68px; height: 68px; } }
 @media print { .anchor { display: none; } }
+
+/* Split the original 128px walking pose at the hem (y=95) and between
+   the boots (x=65). Only the boots exchange sides, the coat stays put. */
+.dock:is([data-state=walking], [data-state=leaving]) .pet span {
+  position: relative;
+  box-sizing: border-box;
+  padding-bottom: 24.5%;
+  background-origin: border-box;
+  background-clip: content-box;
+  animation: none;
+}
+.dock:is([data-state=walking], [data-state=leaving]) .pet span::before,
+.dock:is([data-state=walking], [data-state=leaving]) .pet span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: inherit;
+  background-size: inherit;
+  background-position: inherit;
+  clip-path: inset(74% 49% 0 0);
+  transform-origin: 45% 74%;
+  animation: farLeg var(--cycle) steps(3) infinite;
+}
+.dock:is([data-state=walking], [data-state=leaving]) .pet span::after {
+  clip-path: inset(74% 0 0 51%);
+  transform-origin: 57% 74%;
+  animation-name: nearLeg;
+}
+@keyframes farLeg {
+  0%, 100% { transform: none; }
+  25% { transform: translate(6%, -1%) rotate(-12deg) scaleY(.82); }
+  50% { transform: translateX(11%) rotate(-56deg); }
+  75% { transform: translateX(6%) rotate(-32deg) scaleY(.93); }
+}
+@keyframes nearLeg {
+  0%, 100% { transform: none; }
+  25% { transform: translateX(-6%) rotate(28deg) scaleY(.94); }
+  50% { transform: translateX(-11%) rotate(55deg); }
+  75% { transform: translate(-6%, -1%) rotate(55deg) scaleY(.82); }
+}
 
 /* A four-frame transparent layer over the unchanged character. */
 .dock:is([data-state=coding], [data-state=music], [data-state=boxing], [data-state=annoyed]) .pet span {
@@ -72,15 +112,11 @@ button.bubble, .bubble button { display: block; min-height: 42px; padding-inline
 }
 .dock[data-state=boxing] .pet span::after { animation-iteration-count: 1; }
 .dock[data-state=boxing] .pet { animation: jab 400ms ease-out 2; }
-.dock[data-state=landing] .pet span {
-  transform-origin: 50% 96%;
-  animation: land 480ms ease-out;
-}
 .dock[data-state=tripping] .pet { transform-origin: 55% 95%; animation: stumble 760ms ease-out; }
 .dock[data-state=leaving][data-west] .pet span,
 .dock[data-state=tripping][data-west] .pet { scale: -1 1; }
 .dock[data-state=leaving] { pointer-events: none; }
-.dock[data-state=leaving] .pet { animation: step 150ms ease-in-out infinite alternate; }
+.dock[data-state=leaving] .pet { animation: step 110ms ease-in-out infinite alternate; }
 
 @keyframes props { from { background-position-x: 0%; } to { background-position-x: 133.3333%; } }
 @keyframes type { 50% { transform: translateY(11%); } }
@@ -90,12 +126,6 @@ button.bubble, .bubble button { display: block; min-height: 42px; padding-inline
   50% { transform: rotate(4deg); }
 }
 @keyframes jab { 50% { transform: translateY(-3%) scale(1.07); } }
-@keyframes land {
-  0% { transform: translateY(-10%); }
-  32% { transform: scale(1.06, .84) rotate(-7deg); }
-  60% { transform: rotate(6deg); }
-  82% { transform: rotate(-3deg); }
-}
 @keyframes stumble {
   20% { transform: translateY(-4%) rotate(-6deg); }
   40% { transform: translateX(-6%) rotate(32deg); }

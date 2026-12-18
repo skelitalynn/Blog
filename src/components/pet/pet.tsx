@@ -138,7 +138,6 @@ export default function Pet({ close }: { close: () => void }) {
       waving: 1320,
       coding: 7200,
       music: 5600,
-      landing: 480,
       tripping: 760,
       boxing: 2300,
       feedback: 3200,
@@ -265,7 +264,6 @@ export default function Pet({ close }: { close: () => void }) {
             const count = nextPoke(previous.count, e.timeStamp - previous.time);
             reset();
             if (p.held) setState("interacting");
-            else if (p.moved && !reduced) setState("landing");
             else if (!p.moved && !menu) {
               pokes.current = { time: e.timeStamp, count };
               restart((n) => n + 1);
@@ -286,7 +284,7 @@ export default function Pet({ close }: { close: () => void }) {
             }
           }}
         >
-          <span key={state + reaction} style={style} />
+          <span style={style} />
         </button>
         {bubble && (
           <button className={css.bubble} onClick={() => setState("interacting")}>

@@ -5,7 +5,7 @@ export const sprite = {
   rows: 6,
   actions: {
     idle: [0, 3100],
-    walking: [1, 420],
+    walking: [1, 640],
     sleeping: [2, 2600],
     feedback: [3, 520],
     dragging: [4, 640],
@@ -15,8 +15,7 @@ export const sprite = {
     music: [0, 3100],
     annoyed: [0, 3100],
     boxing: [0, 3100],
-    landing: [0, 3100],
     tripping: [1, 380],
-    leaving: [1, 300],
+    leaving: [1, 440],
   },
 } as const;
