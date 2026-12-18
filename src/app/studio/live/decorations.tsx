@@ -1,7 +1,8 @@
 import { StateEffect, StateField, type EditorState, type Range } from "@codemirror/state";
-import { Decoration, EditorView, WidgetType } from "@codemirror/view";
+import { Decoration, EditorView, WidgetType, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { syntaxTree } from "@codemirror/language";
 import { createRoot, type Root } from "react-dom/client";
+import { plainEdit, layoutWindow, type LineWindow } from "./window";
 import { Markdown } from "@/components/markdown";
 
 export const editorFocus = StateEffect.define<boolean>();
@@ -92,12 +93,16 @@ class CodeTools extends WidgetType {
   constructor(
     readonly lang: string,
     readonly numbered: boolean,
-    readonly code: string,
+    readonly codeLength: number,
   ) {
     super();
   }
   eq(other: CodeTools) {
-    return this.lang === other.lang && this.numbered === other.numbered && this.code === other.code;
+    return (
+      this.lang === other.lang &&
+      this.numbered === other.numbered &&
+      this.codeLength === other.codeLength
+    );
   }
   toDOM(view: EditorView) {
     const el = document.createElement("span");
@@ -124,7 +129,9 @@ class CodeTools extends WidgetType {
     copy.textContent = "复制";
     copy.onclick = async () => {
       try {
-        await navigator.clipboard.writeText(this.code);
+        const start = view.state.doc.lineAt(view.posAtDOM(el)).to + 1;
+        const code = this.codeLength ? view.state.sliceDoc(start, start + this.codeLength) : "";
+        await navigator.clipboard.writeText(code);
         copy.textContent = "已复制";
       } catch {
         copy.textContent = "请手动复制";
@@ -144,11 +151,15 @@ const marks: Record<string, string> = {
   Link: "link",
 };
 
-function decorate(state: EditorState, focused: boolean, numbered: boolean) {
+function decorate(state: EditorState, focused: boolean, numbered: boolean, window: LineWindow) {
   const {
     doc,
     selection: { main },
   } = state;
+  // The active syntax nodes stay identical inside this interval. Moving the
+  // caret there does not change which delimiters and previews are visible.
+  let min = 0,
+    max = main.empty ? doc.length : -1;
   const result: Range<Decoration>[] = [];
   const replace = (from: number, to: number, widget?: WidgetType, block = false) => {
     if (to > from) result.push(Decoration.replace({ widget, block }).range(from, to));
@@ -161,12 +172,22 @@ function decorate(state: EditorState, focused: boolean, numbered: boolean) {
       }).range(doc.lineAt(pos).from),
     );
   syntaxTree(state).iterate({
+    from: doc.line(window.first).from,
+    to: doc.line(window.last).to,
     enter(ref) {
-      const { from, to, name, node } = ref;
+      const { from, to, name } = ref;
+      if (to < main.head) min = Math.max(min, to + 1);
+      else if (from > main.head) max = Math.min(max, from - 1);
+      else {
+        min = Math.max(min, from);
+        max = Math.min(max, to);
+      }
       const active = focused && main.to >= from && main.from <= to;
-      const first = doc.lineAt(from);
-      const last = doc.lineAt(to);
+
       if (name === "FencedCode" || name === "DisplayMath" || name === "Table") {
+        const first = doc.lineAt(from);
+        const last = doc.lineAt(to);
+        const node = ref.node;
         const lang = node.getChild("CodeInfo");
         const info = lang ? state.sliceDoc(lang.from, lang.to).split(/\s/)[0] : "";
         const math = name === "DisplayMath";
@@ -189,7 +210,11 @@ function decorate(state: EditorState, focused: boolean, numbered: boolean) {
           );
           return false;
         }
-        for (let i = first.number; i <= last.number; i++) {
+        for (
+          let i = Math.max(first.number, window.first);
+          i <= Math.min(last.number, window.last);
+          i++
+        ) {
           const inside = i > first.number && (!closed || i < last.number);
           lineStyle(
             doc.line(i).from,
@@ -198,11 +223,8 @@ function decorate(state: EditorState, focused: boolean, numbered: boolean) {
           );
         }
         if (name === "FencedCode" && from === first.from && /^(`{3,}|~{3,})/.test(first.text)) {
-          const code =
-            first.number === last.number
-              ? ""
-              : state.sliceDoc(first.to + 1, closed ? Math.max(first.to + 1, last.from - 1) : to);
-          const tools = new CodeTools(info, numbered, code);
+          const end = closed ? last.from - 1 : to;
+          const tools = new CodeTools(info, numbered, Math.max(0, end - first.to - 1));
           if (!active) replace(from, first.to, tools);
           else result.push(Decoration.widget({ widget: tools, side: 1 }).range(first.to));
           if (closed && !active) replace(last.from, last.to);
@@ -210,13 +232,14 @@ function decorate(state: EditorState, focused: boolean, numbered: boolean) {
         return false;
       }
       if (name === "InlineMath" || name === "Image" || name === "HorizontalRule") {
-        if (!active && first.number === last.number)
+        if (!active && doc.lineAt(from).to >= to)
           replace(from, to, new Preview(state.sliceDoc(from, to), 1, false));
         return false;
       }
       if (name.startsWith("ATXHeading")) {
         lineStyle(from, "h" + name.slice(-1));
-        if (!active && node.firstChild) replace(from, Math.min(to, node.firstChild.to + 1));
+        const marker = ref.node.firstChild;
+        if (!active && marker) replace(from, Math.min(to, marker.to + 1));
       }
       if (name === "QuoteMark") {
         lineStyle(from, "quote");
@@ -227,6 +250,7 @@ function decorate(state: EditorState, focused: boolean, numbered: boolean) {
         replace(from, to, new Label(state.sliceDoc(from, to) === "[ ]" ? "☐" : "☑"));
       if (marks[name]) {
         result.push(Decoration.mark({ class: "md-" + marks[name] }).range(from, to));
+        const node = ref.node;
         const start = node.firstChild,
           end = name === "Link" ? node.getChildren("LinkMark")[1] : node.lastChild;
         if (!active && start && end && start.to <= end.from) {
@@ -236,35 +260,83 @@ function decorate(state: EditorState, focused: boolean, numbered: boolean) {
       }
     },
   });
-  return Decoration.set(result, true);
+  return { items: Decoration.set(result, true), min, max, window, focused, numbered };
 }
 
+const viewport = StateEffect.define<LineWindow>();
 const rendering = StateField.define({
   create(state) {
-    return {
-      focused: false,
-      numbered: false,
-      items: decorate(state, false, false),
-    };
+    return decorate(state, false, false, layoutWindow(state.doc, 0, 0));
   },
   update(prev, tr) {
-    let { focused, numbered } = prev;
+    let { focused, numbered, window } = prev;
+    if (window.last > tr.newDoc.lines)
+      window = { first: Math.min(window.first, tr.newDoc.lines), last: tr.newDoc.lines };
     // Programmatic focus can precede the browser focus event when inserting a block.
     if (tr.docChanged && tr.selection && !tr.state.readOnly) focused = true;
     for (const e of tr.effects) {
       if (e.is(editorFocus)) focused = e.value;
       if (e.is(numbers)) numbered = !numbered;
+      if (e.is(viewport)) window = e.value;
+    }
+    const cursor = tr.newSelection.main;
+    if (
+      window === prev.window &&
+      focused === prev.focused &&
+      numbered === prev.numbered &&
+      plainEdit(tr)
+    ) {
+      return {
+        ...prev,
+        items: prev.items.map(tr.changes),
+        min: tr.changes.mapPos(prev.min, -1),
+        max: tr.changes.mapPos(prev.max, 1),
+      };
     }
     if (
       !tr.docChanged &&
-      !tr.selection &&
+      window === prev.window &&
+      (!tr.selection || (cursor.empty && cursor.head >= prev.min && cursor.head <= prev.max)) &&
       focused === prev.focused &&
       numbered === prev.numbered &&
       syntaxTree(tr.state) === syntaxTree(tr.startState)
     )
       return prev;
-    return { focused, numbered, items: decorate(tr.state, focused, numbered) };
+    return decorate(tr.state, focused, numbered, window);
   },
   provide: (field) => EditorView.decorations.from(field, (s) => s.items),
 });
-export const live = [rendering, EditorView.focusChangeEffect.of((_, on) => editorFocus.of(on))];
+// Block replacements affect height, so CodeMirror requires them to be
+// supplied by a state field. Feed viewport changes back outside view.update.
+const trackViewport = ViewPlugin.fromClass(
+  class {
+    private frame = 0;
+    constructor(private view: EditorView) {
+      this.schedule();
+    }
+    update(update: ViewUpdate) {
+      if (update.viewportChanged || update.docChanged) this.schedule();
+    }
+    private schedule() {
+      if (this.frame) return;
+      this.frame = requestAnimationFrame(() => {
+        this.frame = 0;
+        const {
+          state,
+          viewport: { from, to },
+        } = this.view;
+        const current = state.field(rendering).window;
+        const next = layoutWindow(state.doc, from, to, current);
+        if (next !== current) this.view.dispatch({ effects: viewport.of(next) });
+      });
+    }
+    destroy() {
+      cancelAnimationFrame(this.frame);
+    }
+  },
+);
+export const live = [
+  rendering,
+  trackViewport,
+  EditorView.focusChangeEffect.of((_, on) => editorFocus.of(on)),
+];

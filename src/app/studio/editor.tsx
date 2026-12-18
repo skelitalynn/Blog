@@ -1,11 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState, useRef, useCallback } from "react";
+import { memo, useEffect, useState, useRef, useCallback } from "react";
 import { Markdown } from "@/components/markdown";
 import type { Draft, Library, Mutation } from "@/studio/model";
 import { send, type Result } from "./client";
 
+const MarkdownPreview = memo(Markdown);
 const LiveEditor = dynamic(() => import("./live"), { ssr: false });
 
 type Props = {
@@ -38,7 +39,14 @@ export default function Editor({ fromUrl, initial, library, model, update, close
   const inFlight = useRef(false);
   const [saved, setSaved] = useState(initial);
   const live = library.published.find((p) => p.id === draft.id);
-  const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
+  const dirty =
+    draft.body !== saved.body ||
+    draft.title !== saved.title ||
+    draft.source !== saved.source ||
+    draft.folder !== saved.folder ||
+    draft.slug !== saved.slug ||
+    draft.tags.length !== saved.tags.length ||
+    draft.tags.some((tag, i) => tag !== saved.tags[i]);
   const unsaved = dirty || !!candidate || !!uploadError;
   const canPublish =
     !dirty &&
@@ -413,7 +421,7 @@ export default function Editor({ fromUrl, initial, library, model, update, close
           <section className="review">
             <strong>私人候选稿 · {candidate.title}</strong>
             <p>{candidate.source}</p>
-            <Markdown body={candidate.body} />
+            <MarkdownPreview body={candidate.body} />
             <div className="bar">
               <button
                 className="primary"
@@ -465,7 +473,7 @@ export default function Editor({ fromUrl, initial, library, model, update, close
           />
           {mode !== "write" && (
             <section aria-label="实时预览">
-              <Markdown body={draft.body} />
+              <MarkdownPreview body={draft.body} />
             </section>
           )}
         </div>
