@@ -25,7 +25,5 @@ export function PetLoader() {
       document.removeEventListener("visibilitychange", schedule);
     };
   }, [enabled, ready]);
-  return enabled && ready ? (
-    <Pet key={path} article={path.startsWith("/blog/")} close={() => setClosed(true)} />
-  ) : null;
+  return enabled && ready ? <Pet close={() => setClosed(true)} /> : null;
 }

@@ -11,13 +11,30 @@ type Press = {
   y: number;
   left: number;
   top: number;
-  base: DOMRect;
+  width: number;
+  height: number;
   moved: boolean;
   held: boolean;
 };
 const clamp = (x: number, low: number, high: number) => Math.max(low, Math.min(x, high));
 
-export default function Pet({ article, close }: { article: boolean; close: () => void }) {
+// Keep the sprite and its popover together, including when a walk is interrupted.
+function place(node: HTMLElement, x: number, y: number, width: number, height: number) {
+  const left = clamp(x, 0, document.documentElement.clientWidth - width);
+  const top = clamp(y, 0, innerHeight - height);
+  node.style.transform = `translate3d(${left}px,${top}px,0)`;
+  node.toggleAttribute("data-left", left < 150);
+  node.toggleAttribute("data-top", top < 110);
+}
+
+function stop(node: HTMLElement) {
+  const rect = node.getBoundingClientRect();
+  node.getAnimations().forEach((animation) => animation.cancel());
+  if (rect.width) place(node, rect.left, rect.top, rect.width, rect.height);
+  return rect;
+}
+
+export default function Pet({ close }: { close: () => void }) {
   const [state, setState] = useState<State>("idle");
   const [hidden, setHidden] = useState(document.hidden);
   const [book, setBook] = useState(false);
@@ -32,32 +49,21 @@ export default function Pet({ article, close }: { article: boolean; close: () =>
   function reset() {
     clearTimeout(hold.current);
     press.current = undefined;
-    button.current?.style.removeProperty("transform");
     setState("idle");
   }
 
   useLayoutEffect(() => {
     const node = dock.current!;
-    const main = document.querySelector("main")!;
+    const { width, height } = node.getBoundingClientRect();
+    place(node, innerWidth - width - 10, innerHeight - height - 8, width, height);
     function layout() {
+      stop(node);
       reset();
-      const gutter = main.getBoundingClientRect().left + parseFloat(getComputedStyle(main).paddingLeft);
-      const wide = gutter >= node.offsetWidth + 20;
-      // In narrow articles anchor to the existing 5rem of bottom padding.
-      node.style.position = article && !wide ? "absolute" : "fixed";
-      node.style.setProperty(
-        "--walk",
-        -Math.max(
-          0,
-          Math.min(150, (wide ? gutter : document.documentElement.clientWidth) - node.offsetWidth - 20),
-        ) + "px",
-      );
     }
     function visibility() {
-      reset();
+      layout();
       setHidden(document.hidden);
     }
-    layout();
     window.addEventListener("resize", layout);
     document.addEventListener("visibilitychange", visibility);
     return () => {
@@ -65,14 +71,33 @@ export default function Pet({ article, close }: { article: boolean; close: () =>
       window.removeEventListener("resize", layout);
       document.removeEventListener("visibilitychange", visibility);
     };
-  }, [article]);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!hidden && !book) stop(dock.current!);
+  }, [hidden, book]);
 
   useEffect(() => {
     if (hidden || book || menu || state === "dragging") return;
     if (state === "idle" && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let walkTime = 0;
+    if (state === "walking") {
+      const node = dock.current!;
+      const { left, top, width, height } = node.getBoundingClientRect();
+      const x = Math.random() * (document.documentElement.clientWidth - width);
+      const y = Math.random() * (innerHeight - height);
+      const start = node.style.transform;
+      node.toggleAttribute("data-west", x < left);
+      place(node, x, y, width, height);
+      walkTime = clamp(Math.hypot(x - left, y - top) * 9, 1200, 9500);
+      node.animate([{ transform: start }, { transform: node.style.transform }], {
+        duration: walkTime,
+        easing: "ease-in-out",
+      });
+    }
     const delay = {
-      idle: matchMedia("(pointer: coarse)").matches ? 26000 : 9500,
-      walking: 6500,
+      idle: matchMedia("(pointer: coarse)").matches ? 15000 : 6000,
+      walking: walkTime,
       sleeping: 12000,
       feedback: 3200,
     }[state];
@@ -106,8 +131,10 @@ export default function Pet({ article, close }: { article: boolean; close: () =>
 
   function start(e: PointerEvent<HTMLButtonElement>) {
     if (!e.isPrimary || e.button !== 0) return;
+    // Prevent the browser from dragging a link exposed as the pet moves away.
+    e.preventDefault();
     const node = e.currentTarget;
-    const { left, top } = node.getBoundingClientRect();
+    const { left, top, width, height } = stop(dock.current!);
     node.setPointerCapture(e.pointerId);
     const active: Press = {
       id: e.pointerId,
@@ -115,7 +142,8 @@ export default function Pet({ article, close }: { article: boolean; close: () =>
       y: e.clientY,
       left,
       top,
-      base: dock.current!.getBoundingClientRect(),
+      width,
+      height,
       moved: false,
       held: false,
     };
@@ -129,19 +157,17 @@ export default function Pet({ article, close }: { article: boolean; close: () =>
 
   function move(e: PointerEvent<HTMLButtonElement>) {
     const p = press.current;
-    if (!p || p.id !== e.pointerId || p.held) return;
+    if (!p || p.id !== e.pointerId) return;
     const dx = e.clientX - p.x,
       dy = e.clientY - p.y;
     if (!p.moved && Math.hypot(dx, dy) < 6) return;
     if (!p.moved) {
       clearTimeout(hold.current);
       p.moved = true;
+      p.held = false;
       setState("dragging");
     }
-    const base = p.base;
-    const x = clamp(p.left + dx, 0, innerWidth - base.width) - base.left;
-    const y = clamp(p.top + dy, 0, innerHeight - base.height) - base.top;
-    e.currentTarget.style.transform = "translate3d(" + x + "px," + y + "px,0)";
+    place(dock.current!, p.left + dx, p.top + dy, p.width, p.height);
   }
 
   const [row, duration] = sprite.actions[state];
@@ -165,6 +191,9 @@ export default function Pet({ article, close }: { article: boolean; close: () =>
           onPointerDown={start}
           onPointerMove={move}
           onPointerCancel={reset}
+          onLostPointerCapture={() => {
+            if (press.current) reset();
+          }}
           onPointerUp={(e) => {
             const p = press.current;
             if (p?.id !== e.pointerId) return;
@@ -175,11 +204,15 @@ export default function Pet({ article, close }: { article: boolean; close: () =>
           onContextMenu={(e) => {
             e.preventDefault();
             if (press.current?.moved) return;
+            stop(dock.current!);
             if (press.current) press.current.held = true;
             setState("interacting");
           }}
           onClick={(e) => {
-            if (e.detail === 0) setState("interacting");
+            if (e.detail === 0) {
+              stop(dock.current!);
+              setState("interacting");
+            }
           }}
         >
           <span style={style} />
