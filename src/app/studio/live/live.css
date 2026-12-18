@@ -3,7 +3,6 @@
 .md-editor .cm-scroller { font:inherit; line-height:1.9; }
 .md-editor .cm-content { caret-color:hsl(var(--accent)); padding:0 0 5rem; }
 .md-editor .cm-line { padding:0; overflow-wrap:anywhere; }
-.split .md-editor .cm-editor { height:60vh; }
 .md-editor .cm-placeholder,.md-comment { color:hsl(var(--muted)); }
 .md-editor .md-bold { font-weight:bold; }
 .md-italic,.md-comment { font-style:italic; }

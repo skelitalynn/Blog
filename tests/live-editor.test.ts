@@ -2,20 +2,23 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { EditorState } from "@codemirror/state";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
-import { syntaxTree } from "@codemirror/language";
+import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
 import {
   formulas,
   blocks,
   blockCursor,
   literal,
+  insertionPoint,
 } from "../src/app/studio/live/syntax";
 import { pictures } from "../src/studio/assets";
 
 function parse(doc: string) {
-  return EditorState.create({
+  const state = EditorState.create({
     doc,
     extensions: markdown({ base: markdownLanguage, extensions: [formulas] }),
   });
+  assert.ok(ensureSyntaxTree(state, doc.length, 1000));
+  return state.update({}).state;
 }
 
 test("editor keeps math separate from Markdown and fenced code", () => {
@@ -46,4 +49,13 @@ test("image-looking text inside math and diagrams stays private", () => {
     { managed: [], external: [] },
   );
   assert.equal(pictures(ref).managed.length, 1);
+});
+
+test("click insertion preserves text and moves new blocks past a code fence", () => {
+  const state = parse("文字段落\n\n```js\nx()\n```\n");
+  assert.deepEqual(insertionPoint(state, 2, "code"), { at: 4, prefix: "\n\n" });
+  assert.deepEqual(insertionPoint(state, 2, "inline math"), { at: 2, prefix: "" });
+  assert.deepEqual(insertionPoint(state, state.doc.line(4).from + 1, "table"), {
+    at: state.doc.line(5).to, prefix: "\n\n",
+  });
 });

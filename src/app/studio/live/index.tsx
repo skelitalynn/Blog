@@ -1,6 +1,7 @@
 "use client";
 
-import { useLayoutEffect, useRef, useMemo } from "react";
+import { useLayoutEffect, useRef, useMemo, useImperativeHandle, type Ref } from "react";
+import { startCompletion } from "@codemirror/autocomplete";
 import { Compartment, EditorState, Transaction } from "@codemirror/state";
 import { EditorView, keymap, placeholder } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
@@ -9,11 +10,12 @@ import { languages } from "@codemirror/language-data";
 import { HighlightStyle, syntaxHighlighting, indentOnInput } from "@codemirror/language";
 import { tags } from "@lezer/highlight";
 import { formulas } from "./syntax";
-import { live } from "./decorations";
+import { live, editorFocus } from "./decorations";
 import { actions, formatting } from "./actions";
 import "./live.css";
 
 type Props = {
+  openInsert: Ref<() => void>;
   value: string;
   source: boolean;
   busy: boolean;
@@ -41,6 +43,13 @@ const colors = HighlightStyle.define([
 export default function LiveEditor(props: Props) {
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView>();
+  useImperativeHandle(props.openInsert, () => () => {
+    const view = editor.current;
+    if (!view || view.state.readOnly) return;
+    view.focus();
+    view.dispatch({ scrollIntoView: true, effects: editorFocus.of(true) });
+    startCompletion(view);
+  }, []);
   const latest = useRef(props);
   const picker = useRef<HTMLInputElement>(null);
   const position = useRef(0);
@@ -66,7 +75,7 @@ export default function LiveEditor(props: Props) {
           spellcheck: "false",
         }),
         EditorView.lineWrapping,
-        placeholder("开始写作…  /"),
+        placeholder("开始写作…"),
         history(),
         indentOnInput(),
         markdown({

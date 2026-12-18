@@ -8,7 +8,7 @@ import {
 import { EditorView, keymap, showTooltip } from "@codemirror/view";
 import { Prec, type EditorState } from "@codemirror/state";
 import { indentMore, indentLess, insertNewlineAndIndent } from "@codemirror/commands";
-import { blocks, blockCursor, literal } from "./syntax";
+import { blocks, blockCursor, literal, insertionPoint } from "./syntax";
 
 function format(view: EditorView, marker: string) {
   const { state } = view;
@@ -80,13 +80,13 @@ function toolbar(state: EditorState) {
 }
 
 export function actions(image: (pos: number) => void) {
-  function slash({ state, pos }: CompletionContext): CompletionResult | null {
+  function slash({ state, pos, explicit }: CompletionContext): CompletionResult | null {
     const line = state.doc.lineAt(pos);
-    if (!line.text.startsWith("/") || line.to !== pos || literal(state, pos) || state.readOnly)
-      return null;
-    const query = line.text.slice(1).toLowerCase();
+    const typed = !explicit && line.text.startsWith("/") && line.to === pos && !literal(state, pos);
+    if (state.readOnly || (!explicit && !typed)) return null;
+    const query = typed ? line.text.slice(1).toLowerCase() : "";
     return {
-      from: line.from,
+      from: typed ? line.from : pos,
       filter: false,
       update: (_result, _from, _to, context) => slash(context),
       options: blocks
@@ -95,12 +95,13 @@ export function actions(image: (pos: number) => void) {
           label,
           detail,
           apply(view: EditorView, _: unknown, from: number, to: number) {
+            const { at, prefix } = typed ? { at: from, prefix: "" } : insertionPoint(view.state, from, detail);
             view.dispatch({
-              changes: { from, to, insert: value },
-              selection: { anchor: from + blockCursor(value) },
+              changes: { from: at, to: typed ? to : at, insert: prefix + value },
+              selection: { anchor: at + prefix.length + blockCursor(value) },
               scrollIntoView: true,
             });
-            if (detail === "image") image(from);
+            if (detail === "image") image(at);
           },
         })),
     };

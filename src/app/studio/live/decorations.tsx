@@ -4,7 +4,7 @@ import { syntaxTree } from "@codemirror/language";
 import { createRoot, type Root } from "react-dom/client";
 import { Markdown } from "@/components/markdown";
 
-const focus = StateEffect.define<boolean>();
+export const editorFocus = StateEffect.define<boolean>();
 const numbers = StateEffect.define<null>();
 
 class Preview extends WidgetType {
@@ -27,7 +27,7 @@ class Preview extends WidgetType {
     el.onmousedown = (e) => {
       e.preventDefault();
       const anchor = view.posAtDOM(el) + this.offset;
-      view.dispatch({ selection: { anchor } });
+      view.dispatch({ selection: { anchor }, effects: editorFocus.of(true) });
       view.focus();
     };
     return el;
@@ -249,8 +249,10 @@ const rendering = StateField.define({
   },
   update(prev, tr) {
     let { focused, numbered } = prev;
+    // Programmatic focus can precede the browser focus event when inserting a block.
+    if (tr.docChanged && tr.selection && !tr.state.readOnly) focused = true;
     for (const e of tr.effects) {
-      if (e.is(focus)) focused = e.value;
+      if (e.is(editorFocus)) focused = e.value;
       if (e.is(numbers)) numbered = !numbered;
     }
     if (
@@ -265,4 +267,4 @@ const rendering = StateField.define({
   },
   provide: (field) => EditorView.decorations.from(field, (s) => s.items),
 });
-export const live = [rendering, EditorView.focusChangeEffect.of((_, on) => focus.of(on))];
+export const live = [rendering, EditorView.focusChangeEffect.of((_, on) => editorFocus.of(on))];

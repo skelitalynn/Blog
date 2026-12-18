@@ -40,7 +40,7 @@ main.shell:has(.studio) { padding-block: 1.5rem 4rem; }
 .studio button { cursor: pointer; }
 .studio button:disabled { cursor: default; }
 .studio.workspace { display: grid; grid-template-columns: 196px minmax(0,1fr); gap: 3.2rem; }
-.workspace, .editor.split { position: relative; left: 50%; transform: translateX(-50%); width: min(94vw, 952px); }
+.workspace { position: relative; left: 50%; transform: translateX(-50%); width: min(94vw, 952px); }
 .studio .rail { border-right: 1px solid hsl(var(--line)); padding-right: 1.4rem; }
 .rail h1 { margin: 0 0 1.8rem .45rem; }
 .studio .rail button { display:flex; justify-content:space-between; align-items:center; width:100%; border:0; padding:.65rem .6rem; overflow-wrap:anywhere; text-align:left; }
@@ -74,24 +74,21 @@ main.shell:has(.studio) { padding-block: 1.5rem 4rem; }
 .studio .title:focus-visible { outline:none; caret-color:hsl(var(--accent)); }
 .studio .panes > section { font-size:1.07rem; min-width:0; }
 .studio .preview > .md-editor { display:none; }
-.studio .panes.split { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.8rem; }
-.studio .split > section { height:60vh; overflow:auto; border-left:1px solid hsl(var(--line)); padding-left:1.8rem; }
 .studio .prose-blog button { border:0; background:transparent; padding:0; }
-@media(min-width:761px) {
-  .editor.split { width:min(94vw,1160px); }
+.studio .insert-block { color:hsl(var(--accent)); }
+@media(max-width:480px) {
+  .studio .insert-block span { display:none; }
+  .studio .insert-block { font-size:1.1rem; }
 }
 @media(max-width:760px) {
   .studio.workspace { display:block; }
-  .studio.workspace,.editor.split { width:100%; }
+  .studio.workspace { width:100%; }
   .studio { padding-top:.75rem; }
   .studio .directory { display:block; border:0; padding-left:0; margin-bottom:1rem; color:hsl(var(--muted)); }
   .studio .rail { display:none; border:0; padding:0 0 2rem; }
   .studio .rail.expanded { display:block; }
   .rail h1 { display:none; }
   .studio .tools { gap:.75rem; font-size:.82rem; }
-  .studio .split-toggle { display:none; }
-  .studio .panes.split { display:block; }
-  .studio .split > section { display:none; }
   .studio .actions select { max-width:8rem; }
   .studio :is(input:not(.title),textarea,select) { font-size:16px; }
   .studio .bar { gap:.6rem; }

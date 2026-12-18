@@ -22,9 +22,10 @@ export default function Editor({ fromUrl, initial, library, model, update, close
   const [text, setText] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [mode, setMode] = useState<"write" | "split" | "preview">("write");
+  const [mode, setMode] = useState<"write" | "preview">("write");
   const [publish, setPublish] = useState(false);
   const [tags, setTags] = useState(initial.tags.join(", "));
+  const openInsert = useRef<() => void>(null);
   const [sourceMode, setSourceMode] = useState(false);
   const [importing, setImporting] = useState(false);
   const [copiedPrompt, setCopiedPrompt] = useState("");
@@ -221,6 +222,12 @@ export default function Editor({ fromUrl, initial, library, model, update, close
           <button className="quiet manual" disabled={saving} onClick={() => void persist()}>
             {failed ? "重试保存" : "保存草稿"}
           </button>
+          {mode === "write" && !sourceMode && (
+            <button type="button" className="quiet insert-block" aria-label="插入" title="插入 (/)"
+              aria-haspopup="listbox" onClick={() => openInsert.current?.()}>
+              ＋<span> 插入</span>
+            </button>
+          )}
           {mode !== "preview" && (
             <button className="quiet" aria-pressed={sourceMode} onClick={() => setSourceMode(!sourceMode)}>
               源码
@@ -228,13 +235,6 @@ export default function Editor({ fromUrl, initial, library, model, update, close
           )}
           <button className="quiet" onClick={() => setMode(mode === "preview" ? "write" : "preview")}>
             {mode === "preview" ? "编辑" : "预览"}
-          </button>
-          <button
-            className="quiet split-toggle"
-            aria-pressed={mode === "split"}
-            onClick={() => setMode(mode === "split" ? "write" : "split")}
-          >
-            分屏
           </button>
           <button className="primary" aria-expanded={publish} onClick={() => setPublish(!publish)}>
             {publish ? "收起" : live ? "更新" : "发布"}
@@ -455,6 +455,7 @@ export default function Editor({ fromUrl, initial, library, model, update, close
         />
         <div className={"panes " + mode}>
           <LiveEditor
+            openInsert={openInsert}
             value={draft.body}
             source={sourceMode}
             busy={busy}
