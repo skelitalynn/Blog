@@ -3,6 +3,7 @@ import { StudioError } from "./model";
 import { privateFile } from "./files";
 
 export const sessionName = "studio-session";
+export const controlsName = "project-controls";
 export const lifetime = 8 * 3600;
 type Pending = { setupHash: string; expires: number };
 type Password = { salt: string; digest: string; signingKey: string; failures: number; retryAt: number };
@@ -51,6 +52,27 @@ export async function authorized(value?: string) {
   if (!value) return false;
   const { data } = await account.read();
   return !!data && "digest" in data && valid(data, value);
+}
+
+// Separate format and signing context. This cookie can only control public page rendering.
+function controlsSignature(user: Password, expiry: string) {
+  return createHmac("sha256", user.signingKey).update("project-controls:" + expiry).digest("hex");
+}
+
+export async function issueControls(session?: string) {
+  if (!session) return;
+  const { data } = await account.read();
+  if (!data || !("digest" in data) || !valid(data, session)) return;
+  const [expiry] = session.split(".");
+  return { value: expiry + "." + controlsSignature(data, expiry), expires: new Date(Number(expiry)) };
+}
+
+export async function showControls(value?: string) {
+  if (!value || !/^\d{13}\.[a-f0-9]{64}$/.test(value)) return false;
+  const [expiry, signature] = value.split(".");
+  if (Number(expiry) <= Date.now()) return false;
+  const { data } = await account.read();
+  return !!data && "digest" in data && same(signature, controlsSignature(data, expiry));
 }
 
 export async function setupPassword(token: string, password: string) {

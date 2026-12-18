@@ -1,3 +1,4 @@
+import { projectControls } from "@/studio/project-controls";
 import { ProjectList } from "@/components/project-list";
 import { pageMetadata } from "@/config/metadata";
 import { getProjects } from "@/content/api";
@@ -7,5 +8,6 @@ export const metadata = pageMetadata("/projects", "Projects", "Projects by Skeli
 export const dynamic = "force-dynamic";
 
 export default async function ProjectsPage() {
-  return <ProjectList initial={await getProjects()} />;
+  const [projects, author] = await Promise.all([getProjects(), projectControls()]);
+  return <ProjectList initial={projects} author={author} />;
 }

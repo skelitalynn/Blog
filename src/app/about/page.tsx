@@ -1,3 +1,4 @@
+import { projectControls } from "@/studio/project-controls";
 import { ProjectList } from "@/components/project-list";
 import Link from "next/link";
 import Image from "next/image";
@@ -10,7 +11,9 @@ export const dynamic = "force-dynamic";
 export const metadata = pageMetadata("/about", "About", siteConfig.description);
 
 export default async function AboutPage() {
-  const [settings, projects, posts] = await Promise.all([getSiteSettings(), getProjects(), getAllPosts()]);
+  const [settings, projects, posts, author] = await Promise.all([
+    getSiteSettings(), getProjects(), getAllPosts(), projectControls(),
+  ]);
   return (
     <div className="profile">
       <div className="identity">
@@ -21,7 +24,7 @@ export default async function AboutPage() {
         </div>
       </div>
       <section>
-        <ProjectList initial={projects} about />
+        <ProjectList initial={projects} author={author} about />
       </section>
       <section>
         <h2><Link href="/blog">Writing</Link></h2>

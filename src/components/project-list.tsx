@@ -36,9 +36,12 @@ function Pencil() {
 
 type Editor = "add" | "select" | Project;
 
-export function ProjectList({ initial, about = false }: { initial: ProjectCatalog; about?: boolean }) {
+export function ProjectList({ initial, author, about = false }: {
+  initial: ProjectCatalog;
+  author: boolean;
+  about?: boolean;
+}) {
   const router = useRouter();
-  const [author, setAuthor] = useState(false);
   const [saved, setSaved] = useState(initial);
   const [editor, setEditor] = useState<Editor>();
   const [filter, setFilter] = useState("");
@@ -49,18 +52,6 @@ export function ProjectList({ initial, about = false }: { initial: ProjectCatalo
   const visible = about
     ? featured.flatMap((id) => items.filter((p) => p.id === id))
     : items.filter((p) => !filter || p.tags.includes(filter));
-
-  useEffect(() => {
-    let active = true;
-    request({ action: "projectAccess" })
-      .then((data) => {
-        if (active) setAuthor(data.author);
-      })
-      .catch(() => setAuthor(false));
-    return () => {
-      active = false;
-    };
-  }, []);
 
   return (
     <>
@@ -115,7 +106,7 @@ export function ProjectList({ initial, about = false }: { initial: ProjectCatalo
           </li>
         ))}
       </ul>
-      {editor && (
+      {author && editor && (
         <ProjectDialog
           editor={editor}
           catalog={catalog}

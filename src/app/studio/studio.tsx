@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { Draft, Library, Mutation } from "@/studio/model";
 import { editable } from "@/studio/model";
@@ -11,6 +12,7 @@ const tabs = ["草稿", "已发布", "设置"] as const;
 type Tab = (typeof tabs)[number];
 
 export default function Studio() {
+  const router = useRouter();
   const [sync, setSync] = useState<SyncState>("disabled");
   const [syncEvent, setSyncEvent] = useState("");
   const [drawer, setDrawer] = useState(false);
@@ -34,7 +36,9 @@ export default function Studio() {
     setLibrary(info.library);
     setSync(info.sync);
     setModel(info.enabled ? info.model : "");
-  }, []);
+    // Discard guest pages cached before login or migration of an existing session.
+    router.refresh();
+  }, [router]);
 
   useEffect(() => {
     const token = new URLSearchParams(location.hash.slice(1)).get("setup");

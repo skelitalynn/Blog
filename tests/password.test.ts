@@ -13,7 +13,7 @@ test("single-use setup, password rotation, old session revocation and login thro
   delete process.env.VERCEL;
   try {
     process.chdir(dir);
-    const { provision, setupPassword, authorized, login } = await import("../src/studio/auth");
+    const { provision, setupPassword, authorized, login, issueControls, showControls } = await import("../src/studio/auth");
     const first = crypto.randomUUID(), next = crypto.randomUUID();
     assert.equal(await login(first), null);
     const old = await provision();
@@ -23,6 +23,15 @@ test("single-use setup, password rotation, old session revocation and login thro
     await assert.rejects(setupPassword(link, next));
     await assert.rejects(provision());
     assert.ok(await authorized(initialSession));
+    const controls = await issueControls(initialSession);
+    assert.ok(controls);
+    assert.equal(controls.expires.getTime(), Number(initialSession.split(".")[0]));
+    assert.ok(await showControls(controls.value));
+    assert.equal(await authorized(controls.value), false);
+    assert.equal(await showControls(initialSession), false);
+    assert.equal(await showControls(undefined), false);
+    assert.equal(await issueControls(undefined), undefined);
+    assert.equal(await showControls(controls.value + "x"), false);
     assert.ok(!(await authorized(initialSession + "bad")));
     const other = await login(first);
     assert.ok(other);
@@ -31,6 +40,9 @@ test("single-use setup, password rotation, old session revocation and login thro
     const updated = await login(first, { session: initialSession, password: next });
     assert.ok(updated && await authorized(updated));
     assert.ok(!(await authorized(initialSession)));
+    assert.equal(await showControls(controls.value), false);
+    assert.equal(await issueControls(initialSession), undefined);
+    assert.ok(await showControls((await issueControls(updated))?.value));
     assert.ok(!(await authorized(other)));
     assert.equal(await login(first), null);
     assert.ok(await login(next));

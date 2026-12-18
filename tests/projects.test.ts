@@ -40,7 +40,7 @@ test("project permissions, revisions, tags, featured order and persisted empty c
       tags: ["Tag", "Tag"],
     };
     assert.equal((await send(add, false)).status, 401);
-    assert.deepEqual(await (await send({ action: "projectAccess" }, false)).json(), { author: false });
+    assert.equal((await send({ action: "read" }, false)).status, 401);
     assert.equal((await send({ ...add, tags: [] })).status, 400);
     assert.equal((await send({ ...add, repository: "invalid" })).status, 400);
     assert.equal((await send(add)).status, 200);

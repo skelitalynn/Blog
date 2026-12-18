@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { z } from "zod";
-import { authorized, sessionName, login, lifetime, setupPassword } from "@/studio/auth";
+import { authorized, controlsName, issueControls, sessionName, login, lifetime, setupPassword } from "@/studio/auth";
 import { mutation, sourceUrl, StudioError } from "@/studio/model";
 import { syncStatus, syncNote } from "@/studio/sync";
 import { saveProjects } from "@/studio/projects";
@@ -58,29 +58,37 @@ export async function POST(req: NextRequest) {
         token = await login(password);
       }
       if (!token) return reply({ error: "密码错误或登录已失效。" }, 401);
+      const controls = await issueControls(token);
+      if (!controls) return reply({ error: "请重新登录。" }, 401);
       const res = reply({ ok: true });
+      res.cookies.set(controlsName, controls.value, { ...options, path: "/", expires: controls.expires });
       res.cookies.set(sessionName, token, { ...options, maxAge: lifetime });
       return res;
     }
     if (input?.action === "logout") {
       const res = reply({ ok: true });
+      res.cookies.set(controlsName, "", { ...options, path: "/", maxAge: 0 });
       res.cookies.set(sessionName, "", { ...options, maxAge: 0 });
       return res;
     }
-    const author = await authorized(cookie);
-    if (input?.action === "projectAccess") return reply({ author });
-    if (!author) return reply({ error: "请先登录。" }, 401);
-    if (["saveProject", "deleteProject", "featureProjects"].includes(input?.action))
-      return reply({ catalog: await saveProjects(input) });
-    if (input.action === "syncNote") return reply({ sync: await syncNote() });
-    if (input.action === "read") {
-      return reply({
+    if (input?.action === "read") {
+      // Existing sessions receive the display cookie when Studio next loads.
+      const controls = await issueControls(cookie);
+      if (!controls) return reply({ error: "请先登录。" }, 401);
+      const res = reply({
         library: (await readLibrary()).data,
         model,
         enabled: enabled(),
         sync: await syncStatus(),
       });
+      if (req.cookies.get(controlsName)?.value !== controls.value)
+        res.cookies.set(controlsName, controls.value, { ...options, path: "/", expires: controls.expires });
+      return res;
     }
+    if (!(await authorized(cookie))) return reply({ error: "请先登录。" }, 401);
+    if (["saveProject", "deleteProject", "featureProjects"].includes(input?.action))
+      return reply({ catalog: await saveProjects(input) });
+    if (input.action === "syncNote") return reply({ sync: await syncNote() });
     if (input.action === "extract") return reply(await importSource(sourceUrl.parse(input.source)));
     if (input.action === "review" || input.action === "generate" || input.action === "prompt") {
       if (typeof input.text === "string" && input.text.length > 100000)
