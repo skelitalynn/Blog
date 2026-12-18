@@ -43,14 +43,14 @@ export function BlogList({ posts, index }: BlogListProps) {
   const years = Array.from(new Set(matches.map(p => p.date.slice(0, 4))));
 
   return <>
-    <div className="flex items-center justify-between">
+    <div className="posts-heading">
       <h1 className="page-title">Posts</h1>
       <button className="search-toggle" ref={toggle} aria-expanded={open} aria-controls="search"
         onClick={() => open ? close() : setOpen(true)}>
         <svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.8" aria-hidden="true">
           <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
         </svg>
-        {open ? "Close" : "Search"}
+        <span>{open ? "Close" : "Search"}</span>
       </button>
     </div>
     <div id="search" hidden={!open} className="mt-5">

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { authorized, sessionName, login, lifetime, setupPassword } from "@/studio/auth";
 import { mutation, sourceUrl, StudioError } from "@/studio/model";
 import { syncStatus, syncNote } from "@/studio/sync";
+import { saveProjects } from "@/studio/projects";
 import { save, readLibrary } from "@/studio/storage";
 import { importSource } from "@/studio/fetch";
 import { generate, enabled, model, review, writingInput } from "@/studio/write";
@@ -66,7 +67,11 @@ export async function POST(req: NextRequest) {
       res.cookies.set(sessionName, "", { ...options, maxAge: 0 });
       return res;
     }
-    if (!(await authorized(cookie))) return reply({ error: "请先登录。" }, 401);
+    const author = await authorized(cookie);
+    if (input?.action === "projectAccess") return reply({ author });
+    if (!author) return reply({ error: "请先登录。" }, 401);
+    if (["saveProject", "deleteProject", "featureProjects"].includes(input?.action))
+      return reply({ catalog: await saveProjects(input) });
     if (input.action === "syncNote") return reply({ sync: await syncNote() });
     if (input.action === "read") {
       return reply({

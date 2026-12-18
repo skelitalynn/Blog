@@ -1,3 +1,4 @@
+import { ProjectList } from "@/components/project-list";
 import Link from "next/link";
 import Image from "next/image";
 import { siteConfig } from "@/config/site";
@@ -20,22 +21,7 @@ export default async function AboutPage() {
         </div>
       </div>
       <section>
-        <h2><Link href="/projects">Projects</Link></h2>
-        <ul className="featured-projects">
-          {projects.slice(0, 3).map(project => (
-            <li key={project.repository}>
-              <a href={project.repository} aria-label={project.name}>
-                <h3>
-                  {project.wordmark ? (
-                    <Image {...project.wordmark} alt={project.name} unoptimized />
-                  ) : project.name}
-                </h3>
-                <p>{project.summary}</p>
-                <span aria-hidden="true">↗</span>
-              </a>
-            </li>
-          ))}
-        </ul>
+        <ProjectList initial={projects} about />
       </section>
       <section>
         <h2><Link href="/blog">Writing</Link></h2>

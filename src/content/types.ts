@@ -20,9 +20,14 @@ export type SiteSettings = {
 
 export type Project = {
   name: string;
-  year: string;
+  id: string;
   repository: string;
   summary: string;
-  wordmark?: { src: string; width: number; height: number };
-  stack: string[];
+  tags: string[];
+};
+
+export type ProjectCatalog = {
+  revision: number;
+  items: Project[];
+  featured: string[];
 };
