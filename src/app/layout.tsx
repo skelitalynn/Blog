@@ -15,6 +15,7 @@ export const metadata: Metadata = {
   },
   description: siteConfig.description,
   authors: [{ name: "Skelita Lynn" }],
+  icons: { icon: "/favicon.ico?v=avatar" },
 };
 
 export default function RootLayout({
