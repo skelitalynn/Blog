@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type CSSProperties } from "react";
 import { afterIdle, nextPoke } from "./behavior";
+import { prepareGuestbook } from "../guestbook-loader";
 import { sprite } from "./sprite";
 import css from "./pet.module.css";
 
@@ -296,6 +297,8 @@ export default function Pet({ close, book, openBook }: {
           <div className={css.bubble}>
             <button
               ref={guestbookButton}
+              aria-haspopup="dialog"
+              onFocus={prepareGuestbook}
               onClick={() => {
                 reset();
                 openBook();

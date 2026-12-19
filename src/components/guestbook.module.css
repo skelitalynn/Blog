@@ -1,5 +1,8 @@
 .book {
-  margin: auto; padding: 1.4rem; width: min(92vw, 470px); max-height: 82dvh;
+  /* Keep the header and form in place while the list fills in below them. */
+  --book-height: min(82dvh, 46rem);
+  inset-block: calc((100dvh - var(--book-height)) / 2) auto;
+  margin: 0 auto; padding: 1.4rem; width: min(92vw, 470px); max-height: var(--book-height);
   border-radius: 14px; border: 1px solid hsl(var(--line)); color: hsl(var(--text));
   background: hsl(var(--canvas)); font: .94rem/1.5 var(--font-sans); overscroll-behavior: contain;
   overflow-wrap: anywhere;
@@ -7,7 +10,7 @@
 .book::backdrop { background: #0006; }
 .header, .actions, .book header { display: flex; gap: .8rem; align-items: center; }
 .header { justify-content: space-between; margin-bottom: 1rem; }
-.header h2 { font: 1.8rem var(--font-serif); letter-spacing: -.03em; }
+.header h2 { font: min(1.8rem, 9vw) var(--font-serif); letter-spacing: -.03em; }
 .header button { display: grid; place-items: center; width: 40px; height: 40px; font-size: 1.4rem; }
 .book form { display: grid; gap: .65rem; }
 .book :is(input,textarea) { padding: .65rem; width:100%; min-width: 0; background:hsl(var(--panel)); border:1px solid hsl(var(--line)); border-radius:8px; font-size:1rem; }
@@ -16,15 +19,33 @@
 .book article { border-top: 1px solid hsl(var(--line)); padding: 1rem 0; }
 .book article p { white-space: pre-wrap; margin: .4rem 0; }
 .book time, .book [role=status] { color:hsl(var(--muted)); font-size:.85rem; }
+.book :is(button,time,small) { white-space: nowrap; flex: none; }
 .book [role=status] { margin-block: .75rem; }
 .book blockquote { margin-top: .8rem; border-left: 2px solid hsl(var(--accent)); padding-left: .8rem; }
-.actions { margin-block: .8rem; }
+.book:not(.publicBook) { container: moderation / inline-size; padding: clamp(1rem, 4vw, 1.4rem); }
+.book:not(.publicBook) article header { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: baseline; }
+@container moderation (max-width: 20rem) {
+  .book:not(.publicBook) article header { grid-template-columns: 1fr auto; row-gap: .2rem; }
+  .book article header strong { grid-column: 1 / -1; }
+}
+.actions { flex-wrap: wrap; gap: .25rem 1rem; margin-block: .4rem; }
+.actions button { min-height: 36px; }
 .actions button:last-child { color:hsl(var(--accent)); margin-left:auto; }
+.error { margin-top: 1rem; }
+.error button { color: hsl(var(--accent)); text-decoration: underline; text-underline-offset: 3px; }
+.loading {
+  margin-top: 1.5rem;
+  height: 3rem;
+  background:
+    linear-gradient(hsl(var(--line) / .65) 0 0) 0 0 / 24% .8rem,
+    linear-gradient(hsl(var(--line) / .4) 0 0) 0 1.75rem / 72% .8rem;
+  background-repeat: no-repeat;
+}
 
 .publicBook {
   --inset: clamp(1rem, 4.6vw, 1.75rem);
+  --book-height: min(86dvh, 48rem);
   width: min(94vw, 530px);
-  max-height: 86dvh;
   padding: 0 var(--inset) var(--inset);
   box-shadow: 0 18px 64px #0002;
   outline: none;
@@ -38,7 +59,7 @@
   padding: 1.3rem 0 1rem;
   background: hsl(var(--canvas));
 }
-.publicBook h2 { font-size: clamp(1.85rem, 7vw, 2.2rem); letter-spacing: -.045em; }
+.publicBook h2 { font-size: min(9vw, clamp(1.85rem, 7vw, 2.2rem)); letter-spacing: -.045em; }
 .apple {
   position: absolute;
   right: 2.8rem;

@@ -24,9 +24,10 @@
 .md-string { color:#12745b; }
 .md-value { color:#6152ad; }
 @media(prefers-color-scheme:dark){.md-string {color:#80d8b9}.md-value {color:#c4b3fa}}
-.md-tools { display:inline-flex; align-items:center; gap:.5rem; font: .8rem var(--font-sans); padding:.25rem 0; }
-.studio .md-tools :is(select,button) { padding:.22rem .4rem; background:none; border:0; }
-.studio .md-tools select { flex:none; max-width:8rem; }
+.md-tools { display:inline-flex; align-items:center; flex-wrap:wrap; max-width:100%; gap:.25rem .5rem; font:.84rem/1.4 var(--font-sans); padding:.25rem 0; }
+.studio .md-tools :is(select,button) { flex:none; white-space:nowrap; min-height:2rem; padding:.3rem .5rem; background:none; border:0; }
+.studio .md-tools select { width:8rem; max-width:100%; }
+.studio .md-tools :is(select,button):hover { background:hsl(var(--line)/.55); }
 .studio .md-tools button[aria-pressed=true] { color:hsl(var(--accent)); }
 .md-render { display:block; max-width:100%; overflow:auto; cursor:text; }
 .md-render > * { pointer-events:none; }
@@ -38,5 +39,5 @@ span.md-render:has(.katex),span.md-render:has(.katex) :is(.prose-blog,p) { displ
 .studio .md-editor .cm-editor .cm-tooltip-autocomplete > ul > li[aria-selected] { color:hsl(var(--text)); background:hsl(var(--line)/.65); }
 .studio .md-editor .cm-editor .cm-completionDetail { float:right; font-size:.75rem; color:hsl(var(--muted)); font-style:normal; }
 .md-format { display:flex; }
-.studio .md-format button { background:none; border:0; width:2.1rem; padding:.55rem 0; font-size:.86rem; }
+.studio .md-format button { background:none; border:0; width:min(2.1rem, (100vw - 2rem) / 7); padding:.55rem 0; font-size:.86rem; }
 .studio .md-format button:hover { background:hsl(var(--line)/.55); }

@@ -3,15 +3,25 @@
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
+import Guestbook, { prepareGuestbook } from "../guestbook-loader";
 
 const Pet = dynamic(() => import("./pet"), { ssr: false });
 
-const Guestbook = dynamic(() => import("../guestbook"), { ssr: false });
 const OpenGuestbook = createContext<() => void>(() => {});
 
 export function GuestbookButton() {
   const open = useContext(OpenGuestbook);
-  return <button type="button" aria-haspopup="dialog" onClick={open}>Guestbook</button>;
+  return (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      onPointerEnter={prepareGuestbook}
+      onFocus={prepareGuestbook}
+      onClick={open}
+    >
+      Guestbook
+    </button>
+  );
 }
 
 export function PetLoader({ children }: { children: ReactNode }) {

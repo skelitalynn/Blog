@@ -1,58 +1,39 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import type { Entry } from "@/studio/guestbook";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { Message } from "./guestbook-loader";
 import { sprite } from "./pet/sprite";
 import css from "./guestbook.module.css";
 
 const date = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
 
-type Message = Omit<Entry, "approved"> & { approved?: boolean };
+type Props = {
+  admin: boolean;
+  close: () => void;
+  entries?: Message[];
+  failed: boolean;
+  retry: () => void;
+  save: (command: object) => Promise<void>;
+};
 
-async function request(admin: boolean, command?: object, signal?: AbortSignal) {
-  const response = await fetch(admin ? "/api/studio" : "/api/guestbook", {
-    method: command ? "POST" : "GET",
-    headers: admin
-      ? { "Content-Type": "application/json", "X-Studio": "1" }
-      : { "Content-Type": "application/json" },
-    body: command && JSON.stringify(admin ? { action: "guestbook", ...command } : command),
-    signal,
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error);
-  return data.entries as Message[] | undefined;
-}
-
-export default function Guestbook({ admin = false, close }: { admin?: boolean; close: () => void }) {
+export default function Guestbook({ admin, close, entries, failed, retry, save }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [entries, setEntries] = useState<Message[]>([]);
-  const [busy, setBusy] = useState(true);
+  const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [editing, setEditing] = useState("");
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     dialog.current?.showModal();
     if (!admin) dialog.current?.focus({ preventScroll: true });
-    const controller = new AbortController();
-    request(admin, admin ? { op: "list" } : undefined, controller.signal)
-      .then((items) => setEntries(items ?? []))
-      .catch(() => {
-        if (!controller.signal.aborted) setNotice(admin ? "读取失败" : "Unable to load guestbook.");
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setBusy(false);
-      });
-    return () => controller.abort();
   }, [admin]);
 
-  async function save(command: object, form?: HTMLFormElement) {
+  async function submit(command: object, form?: HTMLFormElement) {
     if (busy) return;
     setBusy(true);
     setNotice("");
     try {
-      const items = await request(admin, command);
-      if (items) setEntries(items);
-      else setNotice("Sent for review.");
+      await save(command);
+      if (!admin) setNotice("Sent for review.");
       form?.reset();
       setEditing("");
     } catch (e) {
@@ -102,7 +83,7 @@ export default function Guestbook({ admin = false, close }: { admin?: boolean; c
           onSubmit={(event) => {
             event.preventDefault();
             const form = event.currentTarget;
-            void save(Object.fromEntries(new FormData(form)), form);
+            void submit(Object.fromEntries(new FormData(form)), form);
           }}
         >
           <textarea
@@ -135,8 +116,17 @@ export default function Guestbook({ admin = false, close }: { admin?: boolean; c
         </form>
       )}
       <p role="status">{notice || (busy ? "…" : "")}</p>
-      {admin && !busy && !entries.length && !notice && <p>暂无留言</p>}
-      {entries.map((e) => (
+      {failed ? (
+        <p role="alert" className={css.error}>
+          {admin ? "读取失败" : "Unable to load guestbook."}{" "}
+          <button onClick={retry}>{admin ? "重试" : "Retry"}</button>
+        </p>
+      ) : !entries ? (
+        <div className={css.loading} role="status" aria-label={admin ? "读取中" : "Loading messages"} />
+      ) : admin && !entries.length ? (
+        <p>暂无留言</p>
+      ) : null}
+      {entries?.map((e) => (
         <article key={e.id}>
           <header>
             <strong>{e.name || (admin ? "匿名" : "Anonymous")}</strong>
@@ -156,7 +146,7 @@ export default function Guestbook({ admin = false, close }: { admin?: boolean; c
             <>
               <div className={css.actions}>
                 {!e.approved && (
-                  <button disabled={busy} onClick={() => save({ op: "approve", id: e.id })}>
+                  <button disabled={busy} onClick={() => submit({ op: "approve", id: e.id })}>
                     审核通过
                   </button>
                 )}
@@ -166,7 +156,7 @@ export default function Guestbook({ admin = false, close }: { admin?: boolean; c
                 <button
                   disabled={busy}
                   onClick={() => {
-                    if (confirm("删除这条留言及回复？")) void save({ op: "delete", id: e.id });
+                    if (confirm("删除这条留言及回复？")) void submit({ op: "delete", id: e.id });
                   }}
                 >
                   删除
@@ -176,7 +166,7 @@ export default function Guestbook({ admin = false, close }: { admin?: boolean; c
                 <form
                   onSubmit={(event) => {
                     event.preventDefault();
-                    void save({
+                    void submit({
                       op: "reply",
                       id: e.id,
                       reply: new FormData(event.currentTarget).get("reply"),

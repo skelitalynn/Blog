@@ -1,6 +1,6 @@
 "use client";
 
-import dynamic from "next/dynamic";
+import Guestbook, { prepareGuestbook } from "@/components/guestbook-loader";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { Draft, Library, Mutation } from "@/studio/model";
@@ -9,7 +9,6 @@ import { send, type SyncState } from "./client";
 import { PasswordForm } from "./password";
 import Editor from "./editor";
 
-const Guestbook = dynamic(() => import("@/components/guestbook"), { ssr: false });
 const tabs = ["草稿", "已发布", "设置"] as const;
 type Tab = (typeof tabs)[number];
 
@@ -254,7 +253,7 @@ export default function Studio() {
               >
                 <path d="M2 5h8l2 3h10v12H2z" />
               </svg>
-              {f}
+              <span className="folder-name" title={f}>{f}</span>
             </button>
           ))}
         </nav>
@@ -277,17 +276,19 @@ export default function Studio() {
       </aside>
       <section className="desk">
         <div className="bar heading">
-          <h2>{filter || tab}</h2>
-          {filter && (
-            <button
-              className="quiet folder-menu"
-              aria-label="管理文件夹"
-              aria-expanded={folderMenu}
-              onClick={() => setFolderMenu(!folderMenu)}
-            >
-              ···
-            </button>
-          )}
+          <div className="heading-title">
+            <h2>{filter || tab}</h2>
+            {filter && (
+              <button
+                className="quiet folder-menu"
+                aria-label="管理文件夹"
+                aria-expanded={folderMenu}
+                onClick={() => setFolderMenu(!folderMenu)}
+              >
+                ···
+              </button>
+            )}
+          </div>
           {tab !== "设置" && (
             <div className="search-box">
               <svg
@@ -413,7 +414,13 @@ export default function Studio() {
               >
                 导出备份
               </a>
-              <button className="quiet" onClick={() => setGuestbook(true)}>
+              <button
+                className="quiet"
+                aria-haspopup="dialog"
+                onPointerEnter={prepareGuestbook}
+                onFocus={prepareGuestbook}
+                onClick={() => setGuestbook(true)}
+              >
                 留言管理
               </button>
               {guestbook && <Guestbook admin close={() => setGuestbook(false)} />}
@@ -505,7 +512,9 @@ export default function Studio() {
                     >
                       {item.title || "未命名草稿"}
                     </button>
-                    <span>{live && pending ? "修订中" : item.folder}</span>
+                    <span title={live && pending ? undefined : item.folder}>
+                      {live && pending ? "修订中" : item.folder}
+                    </span>
                     <button
                       className="more"
                       aria-label={"管理 " + item.title}

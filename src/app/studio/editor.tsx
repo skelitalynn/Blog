@@ -214,7 +214,7 @@ export default function Editor({ fromUrl, initial, library, model, update, close
           >
             ← 返回
           </button>
-          <span className="push" aria-live="polite">
+          <span aria-live="polite">
             {saving
               ? "正在保存…"
               : failed
@@ -227,9 +227,6 @@ export default function Editor({ fromUrl, initial, library, model, update, close
                       ? "已发布"
                       : "新草稿"}
           </span>
-          <button className="quiet manual" disabled={saving} onClick={() => void persist()}>
-            {failed ? "重试保存" : "保存草稿"}
-          </button>
           <div className="edit-modes">
             {mode === "write" && !sourceMode && (
               <button
@@ -252,6 +249,9 @@ export default function Editor({ fromUrl, initial, library, model, update, close
               {mode === "preview" ? "编辑" : "预览"}
             </button>
           </div>
+          <button className="manual" disabled={saving} onClick={() => void persist()}>
+            {failed ? "重试保存" : "保存草稿"}
+          </button>
           <button className="primary" aria-expanded={publish} onClick={() => setPublish(!publish)}>
             {publish ? "收起" : live ? "更新" : "发布"}
           </button>
@@ -389,7 +389,7 @@ export default function Editor({ fromUrl, initial, library, model, update, close
               <button onClick={() => setReview(undefined)}>取消发送</button>
             </div>
           )}
-          <div className="bar">
+          <div className="bar source-actions">
             {model ? (
               <button
                 className="primary"

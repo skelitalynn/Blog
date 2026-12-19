@@ -74,9 +74,9 @@ main.shell { padding-block: clamp(2rem, 7vw, 4.2rem) 5rem; }
 .masthead, .masthead nav, .masthead a, .identity, .profile footer, .search-toggle, .filters-row {
   display: flex; align-items: center;
 }
-.masthead { padding-top: 1.65rem; justify-content: space-between; }
+.masthead { padding-top: 1.65rem; justify-content: space-between; flex-wrap: wrap; column-gap: .65rem; }
 .wordmark { font-weight: 700; letter-spacing: -.045em; font-size: 1.12rem; }
-.masthead nav { gap: clamp(.75rem, 3vw, 1.5rem); font-size: .92rem; color: hsl(var(--muted)); }
+.masthead nav { flex-wrap: wrap; gap: 0 clamp(.75rem, 3vw, 1.5rem); font-size: .92rem; color: hsl(var(--muted)); }
 .masthead a { min-height: 44px; }
 .masthead a[aria-current] { color: hsl(var(--text)); text-decoration: underline; text-decoration-color: hsl(var(--accent)); text-underline-offset: 7px; }
 .masthead .write-link { gap: .32rem; font-size: .9rem; color: hsl(var(--accent)); font-weight: 500; }
