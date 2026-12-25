@@ -4,7 +4,7 @@ import { useState } from "react";
 import { send } from "./client";
 
 export function PasswordForm({ setup, change = false, done }: {
-  setup?: string; change?: boolean; done: () => Promise<void>;
+  setup?: string; change?: boolean; done?: () => Promise<void>;
 }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -20,7 +20,7 @@ export function PasswordForm({ setup, change = false, done }: {
         confirm: fields.get("confirm"), current: fields.get("current") });
       form.reset();
       setNotice(change ? "密码已修改，其他设备需要重新登录。" : "");
-      await done();
+      await done?.();
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "操作未完成，请重试。");
     } finally { setBusy(false); }
@@ -28,7 +28,7 @@ export function PasswordForm({ setup, change = false, done }: {
     {!change && <h1>Studio</h1>}
     {creating && <p>请使用至少 6 个字符的独立密码。</p>}
     <input name="username" hidden autoComplete="username" value="skelitalynn" readOnly />
-    {change && <label>当前密码<input name="current" type="password" autoComplete="current-password" maxLength={128} required /></label>}
+    {change && <label>当前密码<input name="current" type="password" autoFocus autoComplete="current-password" maxLength={128} required /></label>}
     <label>{creating ? "新密码" : "密码"}<input name="password" type="password" minLength={creating ? 6 : 1} maxLength={128}
       autoComplete={creating ? "new-password" : "current-password"} required /></label>
     {creating && <label>再次输入新密码<input name="confirm" type="password" minLength={6} maxLength={128} autoComplete="new-password" required /></label>}

@@ -34,15 +34,42 @@ body:has(.studio.workspace) :is(.masthead, main.shell) { max-width: clamp(980px,
 .studio.login button { width: 100%; }
 .studio :is(label, .settings button), .studio.login button { display: block; margin-top: 1.25rem; }
 .studio label > :is(input, textarea) { margin-top: .45rem; }
-.studio .settings:not(.preferences) { max-width: 25rem; margin-bottom: 2rem; }
-.studio .preferences textarea { padding: .8rem 1rem; }
-.studio .preferences button { margin-left: auto; }
 .studio .sync-line { font-size: .875rem; gap: .9rem; padding-block: .4rem; border-block: 1px solid hsl(var(--line)); }
 .studio .sync-line > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.studio .sync-line a, .studio .account a { color: hsl(var(--text)); }
-.studio .sync-line a:hover, .studio .account a:hover { color: hsl(var(--accent)); }
-.studio .account { padding-block: .45rem; gap: .45rem 1.5rem; border-bottom: 1px solid hsl(var(--line)); }
-.studio .account > button:not(:hover, .push) { color: hsl(var(--text)); }
+.studio .sync-line a { color: hsl(var(--text)); }
+.studio .settings-group { margin-top: 1.7rem; }
+.settings-group h3 { margin-bottom: .55rem; font-size: 1rem; font-weight: 600; letter-spacing: -.01em; }
+.setting-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 1.15rem;
+  min-height: 3.25rem; padding-block: .25rem; border-top: 1px solid hsl(var(--line));
+}
+.studio .setting-row > :is(a,button) {
+  display: flex; flex: none; align-items: center; gap: .38rem; min-height: 44px;
+  font-size: .89rem; color: inherit; white-space: nowrap;
+}
+.setting-row svg { flex: none; }
+.sync-details, .studio .settings-group label { display: grid; gap: .25rem 1.15rem; }
+.sync-details {
+  flex: 1; min-width: 0; grid-template-columns: 7.25rem minmax(0, 1fr) auto;
+  align-items: center; overflow-wrap: anywhere;
+}
+.sync-details :is(a,[role=status]) {
+  display: flex; align-items: center; gap: .38rem; width: fit-content;
+  color: hsl(var(--muted)); font-size: .875rem;
+}
+.sync-details [role=status] { font-size: .84rem; }
+.studio .settings-group label { grid-template-columns: 7.25rem minmax(0, 1fr); }
+.studio .preferences label { margin-top: 0; padding-block: .8rem; border-top: 1px solid hsl(var(--line)); }
+.studio .preferences label > span { padding-top: .7rem; }
+.studio .preferences textarea { margin: 0; padding: .65rem .85rem; }
+.settings-actions { display: flex; align-items: center; gap: .8rem; margin-top: .45rem; }
+.settings-actions span { color: hsl(var(--muted)); overflow-wrap: anywhere; }
+.studio .settings-actions button { margin: 0 0 0 auto; flex: none; }
+.settings-group .settings { margin-bottom: 1.5rem; }
+.settings-group .settings > p { color: hsl(var(--muted)); font-size: .875rem; }
+.studio .settings-group .settings label { align-items: center; margin-top: .85rem; }
+.studio .settings-group input { margin-top: 0; }
+.studio .settings-group .settings button { margin: .9rem 0 0 auto; }
 
 /* Library */
 .studio.workspace { display: grid; grid-template-columns: clamp(10.75rem, 17vw, 13.125rem) minmax(0, 1fr); gap: clamp(1.6rem, 3.6vw, 3rem); }
@@ -68,7 +95,6 @@ body:has(.studio.workspace) :is(.masthead, main.shell) { max-width: clamp(980px,
 .studio .heading { min-height: 42px; margin-bottom: 1.35rem; }
 .studio .heading-title { display: flex; gap: .5rem; align-items: center; flex: 1; min-width: 0; }
 .desk h2 { min-width: 0; font: 600 1.55rem/1.3 var(--font-sans); letter-spacing: -.025em; overflow-wrap: anywhere; }
-.desk h3 { font-size: 1.12rem; font-weight: 600; margin-top: 2rem; }
 .studio .search-box { position: relative; margin-left: auto; width: clamp(10rem, 19vw, 15rem); }
 .search-box svg { position: absolute; top: 50%; transform: translateY(-50%); left: .8rem; color: hsl(var(--muted)); pointer-events: none; }
 .studio input.find { padding-left: 2.25rem; background: transparent; }
@@ -140,13 +166,23 @@ body:has(.studio.workspace) :is(.masthead, main.shell) { max-width: clamp(980px,
   .studio .rail.expanded { display: block; }
   .rail h1 { display: none; }
   .studio .rail nav { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .2rem; }
+  .studio .rail .workspace-nav { display: flex; flex-wrap: wrap; }
+  .studio .workspace-nav button { width: auto; flex: 1 0 auto; white-space: nowrap; gap: .45rem; padding-inline: .5rem; }
   .studio .folder-head, .studio .gear { margin-top: .45rem; }
   .studio :is(input:not(.title),textarea:not(.title),select) { font-size: 16px; }
   .studio .heading { gap: .8rem; margin-bottom: 1rem; }
-  .studio .account { gap: .25rem 1rem; }
 }
 @container desk (max-width: 39rem) {
   .studio .search-box { order: 2; width: 100%; }
+  .setting-row { gap: .65rem; }
+  .sync-details { grid-template-columns: auto minmax(0, 1fr); gap: .2rem .75rem; padding-block: .45rem; }
+  .sync-details a { grid-area: 2 / 1 / 3 / -1; }
+  .studio .settings-group label { display: block; }
+  .studio .settings-group :is(input,textarea) { margin-top: .45rem; }
+}
+@container desk (max-width: 16rem) {
+  .setting-row:has(.sync-details) { flex-wrap: wrap; justify-content: flex-end; gap: 0; }
+  .sync-details { flex-basis: 100%; }
 }
 @container desk (max-width: 28rem) {
   .studio .heading:has(.folder-menu) .heading-title { flex-basis: 100%; }
@@ -189,7 +225,4 @@ body:has(.studio.workspace) :is(.masthead, main.shell) { max-width: clamp(980px,
 @container editor (max-width: 16rem) {
   .studio .tools { font-size: .84rem; gap: .25rem .4rem; }
   .studio .edit-modes { gap: .5rem; }
-}
-@media (max-width: 360px) {
-  .studio .account { gap: .25rem .65rem; font-size: .86rem; }
 }

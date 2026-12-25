@@ -101,8 +101,9 @@ test("Studio replies invalidate the public snapshot without sharing the moderati
     return route.fulfill({ json: op ? { entries: [pending] } : { library, sync: "disabled" } });
   });
   await page.getByRole("link", { name: "Write" }).click();
-  await page.getByRole("button", { name: "设置", exact: true }).click();
-  await page.getByRole("button", { name: "留言管理" }).click();
+  const navigation = page.getByRole("navigation", { name: "内容管理" });
+  await expect(navigation.getByRole("button")).toHaveText([/^草稿/, /^已发布/, "留言管理"]);
+  await navigation.getByRole("button", { name: "留言管理" }).click();
   await dialog.getByRole("button", { name: "回复" }).click();
   await dialog.getByLabel("回复内容").fill("Private reply");
   await dialog.getByRole("button", { name: "保存回复" }).click();

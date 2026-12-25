@@ -2,7 +2,7 @@
 
 import Guestbook, { prepareGuestbook } from "@/components/guestbook-loader";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Draft, Library, Mutation } from "@/studio/model";
 import { editable } from "@/studio/model";
 import { send, type SyncState } from "./client";
@@ -11,6 +11,33 @@ import Editor from "./editor";
 
 const tabs = ["草稿", "已发布", "设置"] as const;
 type Tab = (typeof tabs)[number];
+type SettingsAction = "sync" | "preferences" | "logout";
+const noteDirectory = "https://github.com/skelitalynn/note/tree/master/blog";
+const syncLabels: Record<SyncState, string> = {
+  permission: "请检查 note 仓库的读写授权",
+  disabled: "待配置",
+  pending: "待同步",
+  synced: "已同步",
+  failed: "同步失败",
+  conflict: "仓库文件有手动修改",
+};
+
+function StudioIcon({ d, size = 17 }: { d: string; size?: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.65"
+      strokeLinejoin="round"
+    >
+      <path d={d} />
+    </svg>
+  );
+}
 
 export default function Studio() {
   const router = useRouter();
@@ -18,17 +45,18 @@ export default function Studio() {
   const [syncEvent, setSyncEvent] = useState("");
   const [folderMenu, setFolderMenu] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const directory = useRef<HTMLButtonElement>(null);
   const [creating, setCreating] = useState(false);
   const [fromUrl, setFromUrl] = useState(false);
   const [menu, setMenu] = useState("");
   const [setup, setSetup] = useState("");
   const [guestbook, setGuestbook] = useState(false);
-  const [changePassword, setChangePassword] = useState(false);
   const [library, setLibrary] = useState<Library>();
   const [editor, setEditor] = useState<Draft>();
   const [tab, setTab] = useState<Tab>("草稿");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [action, setAction] = useState<SettingsAction>();
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("");
   const [query, setQuery] = useState("");
@@ -47,7 +75,8 @@ export default function Studio() {
     const token = new URLSearchParams(location.hash.slice(1)).get("setup");
     if (token) {
       setSetup(token);
-      history.replaceState(history.state, "", location.pathname);
+      // Keep the router's URL clean too, so a refresh cannot restore the setup link.
+      router.replace("/studio", { scroll: false });
       setLoading(false);
       return;
     }
@@ -56,11 +85,12 @@ export default function Studio() {
         if (e.message !== "请先登录。") setNotice(e.message);
       })
       .finally(() => setLoading(false));
-  }, [load]);
+  }, [load, router]);
 
-  async function run(work: () => Promise<void>) {
+  async function run(work: () => Promise<void>, source?: SettingsAction) {
     if (busy) return;
     setBusy(true);
+    setAction(source);
     setNotice("");
     try {
       await work();
@@ -157,12 +187,30 @@ export default function Studio() {
       setNotice("已移至 " + folder);
     });
   }
+  const syncing = busy && action === "sync";
+  const syncStatus = syncing ? "同步中…" : syncLabels[sync];
+  const syncButton = sync !== "disabled" && (
+    <button
+      className="quiet"
+      disabled={busy}
+      onClick={() =>
+        run(async () => {
+          const next = (await send({ action: "syncNote" })).sync;
+          setSync(next);
+          if (next === "synced" && tab !== "设置") setNotice("GitHub 已同步");
+          setSyncEvent("");
+        }, "sync")
+      }
+    >
+      {sync === "synced" ? "重新同步" : "同步"}
+    </button>
+  );
   return (
     <div
       className="studio workspace"
       lang="zh-CN"
       onKeyDown={(e) => {
-        if (e.key === "Escape") {
+        if (e.key === "Escape" && !guestbook) {
           setMenu("");
           setCreating(false);
           setDrawer(false);
@@ -170,12 +218,12 @@ export default function Studio() {
         }
       }}
     >
-      <button className="directory" aria-expanded={drawer} onClick={() => setDrawer(!drawer)}>
+      <button ref={directory} className="directory" aria-expanded={drawer} onClick={() => setDrawer(!drawer)}>
         <span aria-hidden="true">☰</span> {drawer ? "收起目录" : "目录"}
       </button>
       <aside className={drawer ? "rail expanded" : "rail"}>
         <h1>Studio</h1>
-        <nav aria-label="稿件">
+        <nav className="workspace-nav" aria-label="内容管理">
           {tabs.slice(0, 2).map((name, i) => (
             <button
               key={name}
@@ -183,28 +231,29 @@ export default function Studio() {
               aria-pressed={tab === name && !filter}
               onClick={() => select(name)}
             >
-              <svg
-                aria-hidden="true"
-                width="17"
-                height="17"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.65"
-                strokeLinejoin="round"
-              >
-                <path
-                  d={
-                    i
-                      ? "M3 5h18v15H3zM3 10h18M8 2v6m8-6v6M7 15h5"
-                      : "M5 3h10l4 4v14H5zM14 3v6h5M8 13h8M8 17h6"
-                  }
-                />
-              </svg>
+              <StudioIcon
+                d={
+                  i ? "M3 5h18v15H3zM3 10h18M8 2v6m8-6v6M7 15h5" : "M5 3h10l4 4v14H5zM14 3v6h5M8 13h8M8 17h6"
+                }
+              />
               {name}
               <span>{i ? library.published.length : library.drafts.length}</span>
             </button>
           ))}
+          <button
+            aria-haspopup="dialog"
+            onPointerEnter={prepareGuestbook}
+            onFocus={prepareGuestbook}
+            onClick={() => {
+              // The mobile trigger is hidden when the directory collapses.
+              if (drawer) directory.current?.focus({ preventScroll: true });
+              setDrawer(false);
+              setGuestbook(true);
+            }}
+          >
+            <StudioIcon d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z M8 9h8M8 13h5" />
+            留言管理
+          </button>
         </nav>
         <div className="folder-head">
           文件夹
@@ -241,19 +290,10 @@ export default function Studio() {
                 move(e.dataTransfer.getData("application/x-studio-id"), f);
               }}
             >
-              <svg
-                aria-hidden="true"
-                width="17"
-                height="17"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.65"
-                strokeLinejoin="round"
-              >
-                <path d="M2 5h8l2 3h10v12H2z" />
-              </svg>
-              <span className="folder-name" title={f}>{f}</span>
+              <StudioIcon d="M2 5h8l2 3h10v12H2z" />
+              <span className="folder-name" title={f}>
+                {f}
+              </span>
             </button>
           ))}
         </nav>
@@ -359,42 +399,18 @@ export default function Studio() {
             <button onClick={() => create(true)}>从链接写作</button>
           </div>
         )}
-        <p role="status">{notice}</p>
-        {(tab === "设置" || syncEvent || ["permission", "failed", "conflict"].includes(sync)) && (
+        <p role="status">{(tab !== "设置" || !action || action === "sync") && notice}</p>
+        {tab !== "设置" && (syncEvent || ["permission", "failed", "conflict"].includes(sync)) && (
           <div className="bar sync-line" role="status">
             <span>
               {syncEvent && syncEvent + " · "}
-              <a href="https://github.com/skelitalynn/note/tree/master/blog" target="_blank" rel="noreferrer">
+              <a href={noteDirectory} target="_blank" rel="noreferrer">
                 GitHub ↗
               </a>
-               {" · "}
-              {
-                {
-                  permission: "请检查 note 仓库的读写授权",
-                  disabled: "待配置",
-                  pending: "待同步",
-                  synced: "已同步",
-                  failed: "同步失败",
-                  conflict: "仓库文件有手动修改",
-                }[sync]
-              }
+              {" · "}
+              {syncStatus}
             </span>
-            {sync !== "disabled" && (
-              <button
-                className="quiet"
-                disabled={busy}
-                onClick={() =>
-                  run(async () => {
-                    const next = (await send({ action: "syncNote" })).sync;
-                    setSync(next);
-                    if (next === "synced" && tab !== "设置") setNotice("GitHub 已同步");
-                    setSyncEvent("");
-                  })
-                }
-              >
-                {busy ? "同步中…" : sync === "synced" ? "重新同步" : "同步"}
-              </button>
-            )}
+            {syncButton}
             {syncEvent && (
               <button aria-label="关闭同步提示" className="quiet push" onClick={() => setSyncEvent("")}>
                 ×
@@ -404,45 +420,42 @@ export default function Studio() {
         )}
         {tab === "设置" ? (
           <>
-            <div className="bar account">
-              <a
-                download
-                href="/api/studio/backup"
-                onClick={(e) => {
-                  if (!confirm("备份包含私人稿和写作资料，确认下载？")) e.preventDefault();
-                }}
-              >
-                导出备份
-              </a>
-              <button
-                className="quiet"
-                aria-haspopup="dialog"
-                onPointerEnter={prepareGuestbook}
-                onFocus={prepareGuestbook}
-                onClick={() => setGuestbook(true)}
-              >
-                留言管理
-              </button>
-              {guestbook && <Guestbook admin close={() => setGuestbook(false)} />}
-              <button className="quiet" onClick={() => setChangePassword(!changePassword)}>
-                {changePassword ? "收起" : "修改密码"}
-              </button>
-              <button
-                className="quiet push"
-                onClick={() =>
-                  run(async () => {
-                    await send({ action: "logout" });
-                    location.reload();
-                  })
-                }
-              >
-                退出
-              </button>
-            </div>
-            {changePassword && <PasswordForm change done={async () => {}} />}
-            <h3>写作偏好</h3>
+            <section className="settings-group" aria-labelledby="sync-heading">
+              <h3 id="sync-heading">同步与备份</h3>
+              <div className="setting-row">
+                <div className="sync-details">
+                  <span>GitHub</span>
+                  <a href={noteDirectory} target="_blank" rel="noreferrer">
+                    skelitalynn/note/blog
+                    <StudioIcon size={14} d="M6 18 18 6M7 6h11v11" />
+                  </a>
+                  <span role="status">
+                    {sync === "synced" && !syncing && <StudioIcon size={16} d="m5 12 4 4L19 6" />}
+                    {syncStatus}
+                  </span>
+                </div>
+                {syncButton}
+              </div>
+              <div className="setting-row">
+                <span>数据备份</span>
+                <a
+                  download
+                  href="/api/studio/backup"
+                  onClick={(e) => {
+                    if (!confirm("备份包含私人稿和写作资料，确认下载？")) e.preventDefault();
+                  }}
+                >
+                  <StudioIcon size={16} d="M12 3v12m-5-5 5 5 5-5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+                  导出备份
+                </a>
+              </div>
+            </section>
             <form
-              className="settings preferences"
+              className="settings-group settings preferences"
+              aria-labelledby="preferences-heading"
+              onChange={() => {
+                if (action === "preferences" && notice) setNotice("");
+              }}
               onSubmit={(event) => {
                 event.preventDefault();
                 const fields = new FormData(event.currentTarget);
@@ -453,19 +466,20 @@ export default function Studio() {
                     settings: { style: field("style"), skill: field("skill"), examples: field("examples") },
                   });
                   setNotice("写作设置已保存。");
-                });
+                }, "preferences");
               }}
             >
+              <h3 id="preferences-heading">写作偏好</h3>
               <label>
-                个人风格
+                <span>个人风格</span>
                 <textarea name="style" rows={3} maxLength={5000} defaultValue={library.settings.style} />
               </label>
               <label>
-                Writing Skill
+                <span>Writing Skill</span>
                 <textarea name="skill" rows={6} maxLength={18000} defaultValue={library.settings.skill} />
               </label>
               <label>
-                参考文章
+                <span>参考文章</span>
                 <textarea
                   name="examples"
                   rows={6}
@@ -473,10 +487,23 @@ export default function Studio() {
                   defaultValue={library.settings.examples}
                 />
               </label>
-              <button className="primary" disabled={busy}>
-                保存设置
-              </button>
+              <div className="settings-actions">
+                <span role="status">{action === "preferences" && notice}</span>
+                <button className="primary" disabled={busy}>
+                  保存设置
+                </button>
+              </div>
             </form>
+            <Account
+              busy={busy}
+              notice={action === "logout" ? notice : ""}
+              logout={() =>
+                run(async () => {
+                  await send({ action: "logout" });
+                  location.reload();
+                }, "logout")
+              }
+            />
           </>
         ) : (
           <>
@@ -588,6 +615,34 @@ export default function Studio() {
           </>
         )}
       </section>
+      {guestbook && <Guestbook admin close={() => setGuestbook(false)} />}
     </div>
+  );
+}
+
+function Account({ busy, notice, logout }: { busy: boolean; notice: string; logout: () => void }) {
+  const [changePassword, setChangePassword] = useState(false);
+  return (
+    <section className="settings-group" aria-labelledby="account-heading">
+      <h3 id="account-heading">账号</h3>
+      <div className="setting-row">
+        <span>登录密码</span>
+        <button
+          className="quiet"
+          aria-expanded={changePassword}
+          onClick={() => setChangePassword(!changePassword)}
+        >
+          {changePassword ? "收起" : "修改密码"}
+        </button>
+      </div>
+      {changePassword && <PasswordForm change />}
+      <div className="setting-row">
+        <span>当前会话</span>
+        <button className="quiet" disabled={busy} onClick={logout}>
+          退出登录
+        </button>
+      </div>
+      <p role="status">{notice}</p>
+    </section>
   );
 }
