@@ -57,7 +57,9 @@ test("slow list leaves the form usable and both entry points share only public r
   await footer.click();
   await (await read(3)).fulfill({ status: 503, json: { error: "Unavailable" } });
   await dialog.getByRole("button", { name: "Retry" }).click();
-  await (await read(4)).fulfill({ json: { entries: [message] } });
+  const anonymous = { ...message, id: "2", name: "", message: "No nickname" };
+  await (await read(4)).fulfill({ json: { entries: [message, anonymous] } });
+  await expect(dialog.locator("article header strong")).toHaveText([message.name, "匿名用户"]);
   await expect(dialog.getByText(message.message)).toBeVisible();
 });
 
@@ -96,7 +98,7 @@ test("Studio replies invalidate the public snapshot without sharing the moderati
 
   await page.route("**/api/studio", (route) => {
     const { op, reply } = route.request().postDataJSON();
-    const pending = { ...message, message: "Private", approved: false, reply };
+    const pending = { ...message, name: "", message: "Private", approved: false, reply };
     const library = { revision: 1, settings: {}, folders: [], drafts: [], published: [] };
     return route.fulfill({ json: op ? { entries: [pending] } : { library, sync: "disabled" } });
   });
@@ -104,6 +106,7 @@ test("Studio replies invalidate the public snapshot without sharing the moderati
   const navigation = page.getByRole("navigation", { name: "内容管理" });
   await expect(navigation.getByRole("button")).toHaveText([/^草稿/, /^已发布/, "留言管理"]);
   await navigation.getByRole("button", { name: "留言管理" }).click();
+  await expect(dialog.locator("article header strong")).toHaveText("匿名");
   await dialog.getByRole("button", { name: "回复" }).click();
   await dialog.getByLabel("回复内容").fill("Private reply");
   await dialog.getByRole("button", { name: "保存回复" }).click();

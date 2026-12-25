@@ -129,7 +129,7 @@ export default function Guestbook({ admin, close, entries, failed, retry, save }
       {entries?.map((e) => (
         <article key={e.id}>
           <header>
-            <strong>{e.name || (admin ? "匿名" : "Anonymous")}</strong>
+            <strong>{e.name || (admin ? "匿名" : "匿名用户")}</strong>
             <time dateTime={new Date(e.created).toISOString()}>
               {admin ? new Date(e.created).toISOString().slice(0, 10) : date.format(e.created)}
             </time>
